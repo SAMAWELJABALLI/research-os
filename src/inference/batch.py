@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import torch
 
-from .scoring import letter_token_ids
+from .batching import make_batches  # noqa: F401
+from .letters import letter_token_ids
 
 
 @torch.inference_mode()
@@ -38,10 +39,3 @@ def score_batch(model, tokenizer, prompts: list[str], n_options: int) -> list[di
         })
     return rows
 
-
-def make_batches(items: list[dict], tokenizer, batch_size: int) -> list[list[dict]]:
-    """Sort by prompt token length, then chunk. Keeps per-batch lengths similar."""
-    for it in items:
-        it["_len"] = len(tokenizer(it["prompt"], truncation=True, max_length=2048)["input_ids"])
-    ordered = sorted(items, key=lambda x: x["_len"])
-    return [ordered[i:i + batch_size] for i in range(0, len(ordered), batch_size)]

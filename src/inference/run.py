@@ -21,20 +21,54 @@ import resource
 import sys
 import time
 
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
-
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from src.inference.batch import make_batches, score_batch  # noqa: E402
-from src.metrics.loader import selection_sets
+from src.inference.batching import make_batches  # noqa: E402
+from src.metrics.loader import selection_sets  # noqa: E402
 from src.inference.prompts import (ABSTAIN_OPTION, build_prompt,  # noqa: E402
                                    build_verbalized_messages)
-from src.inference.scoring import (extract_verbalized, score_option_texts,  # noqa: E402
-                                   score_options)
 
 LANGS = ["eng_Latn", "fra_Latn", "arb_Arab", "spa_Latn", "hin_Deva"]
+
+# Le pré-enregistrement impose des modèles non quantifiés : la quantification
+# déplace les probabilités qu'on mesure. Une étude de sensibilité 4 bits est
+# autorisée, mais elle porte son propre drapeau et son propre chemin de sortie.
+ALLOWED_DTYPES = ("bfloat16",)
+
+
+def load_transformers(model_id: str, threads: int):
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    from src.inference.batch import score_batch
+
+    torch.set_num_threads(threads)
+    tokenizer = AutoTokenizer.from_pretrained(model_id)
+    if tokenizer.pad_token_id is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    model = AutoModelForCausalLM.from_pretrained(
+        model_id, dtype=torch.bfloat16, attn_implementation="sdpa", low_cpu_mem_usage=True)
+    model.eval()
+    scorer = lambda prompts, n_opts: score_batch(model, tokenizer, prompts, n_opts)  # noqa: E731
+    return model, tokenizer, scorer, {"torch": torch.__version__, "attn": "sdpa"}
+
+
+def load_mlx(model_id: str):
+    from src.inference import mlx_backend
+
+    model, tokenizer = mlx_backend.load(model_id)
+    mlx_backend.to_bf16(model)
+    mlx_backend.reset_peak()
+    scorer = lambda prompts, n_opts: mlx_backend.score_batch(  # noqa: E731
+        model, tokenizer, prompts, n_opts)
+    import importlib.metadata as md
+
+    try:
+        mlx_version = md.version("mlx")
+    except md.PackageNotFoundError:
+        mlx_version = "unknown"
+    return model, tokenizer, scorer, {"mlx": mlx_version, "quantized": False}
 
 
 def load_records(task: str, n_items: int, langs: list[str],
@@ -90,12 +124,19 @@ def main() -> None:
     ap.add_argument("--langs", default=",".join(LANGS))
     ap.add_argument("--subset", default="all", choices=["all", "retained", "excluded"],
                     help="tâche main : tous les items, les 171 retenus ou les 229 écartés")
+    ap.add_argument("--backend", default="transformers", choices=["transformers", "mlx"],
+                    help="mlx : bf16 sur Apple Silicon, un prompt à la fois, sans quantification")
+    ap.add_argument("--dtype", default="bfloat16", choices=ALLOWED_DTYPES,
+                    help="bfloat16 uniquement : la quantification est réservée à une étude "
+                         "de sensibilité secondaire, jamais à un résultat principal")
     ap.add_argument("--batch_size", type=int, default=8)
     ap.add_argument("--max_new_tokens", type=int, default=40)
     ap.add_argument("--threads", type=int, default=4)
     args = ap.parse_args()
 
-    torch.set_num_threads(args.threads)
+    if args.backend == "mlx" and args.task in ("verbalized", "textscore"):
+        ap.error("les tâches verbalized et textscore ne sont implémentées que pour transformers")
+
     langs = args.langs.split(",")
     out_path = os.path.join(ROOT, "results", "raw", f"{args.task}__{args.model_short}.jsonl")
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
@@ -114,21 +155,20 @@ def main() -> None:
     print(f"[{args.model_short}/{args.task}] total={len(records)} done={len(done)} "
           f"todo={len(todo)}", flush=True)
 
-    tokenizer = AutoTokenizer.from_pretrained(args.model_id)
-    if tokenizer.pad_token_id is None:
-        tokenizer.pad_token = tokenizer.eos_token
-    model = AutoModelForCausalLM.from_pretrained(
-        args.model_id, dtype=torch.bfloat16, attn_implementation="sdpa", low_cpu_mem_usage=True)
-    model.eval()
+    loader = load_mlx if args.backend == "mlx" else load_transformers
+    model, tokenizer, scorer, backend_meta = (
+        loader(args.model_id) if args.backend == "mlx"
+        else loader(args.model_id, args.threads))
     todo = prepare(args.task, todo, tokenizer)
 
     meta = {
         "model_id": args.model_id, "model_short": args.model_short, "task": args.task,
-        "torch": torch.__version__, "python": platform.python_version(),
-        "cpu_count": os.cpu_count(), "threads": args.threads, "dtype": "bfloat16",
+        "backend": args.backend, "dtype": args.dtype, **backend_meta,
+        "python": platform.python_version(),
+        "cpu_count": os.cpu_count(), "threads": args.threads,
         "batch_size": args.batch_size, "n_items_arg": args.n_items,
         "languages": langs, "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"),
-        "attn": "sdpa", "max_length": 2048,
+        "max_length": 2048,
     }
     with open(os.path.join(ROOT, "results", "logs",
                            f"meta__{args.task}__{args.model_short}.json"), "w") as f:
@@ -141,7 +181,7 @@ def main() -> None:
             batches = make_batches(todo, tokenizer, args.batch_size)
             for bi, batch in enumerate(batches):
                 prompts = [r["prompt"] for r in batch]
-                scores = score_batch(model, tokenizer, prompts, batch[0]["_n_opts"])
+                scores = scorer(prompts, batch[0]["_n_opts"])
                 for r, sc in zip(batch, scores):
                     n_opts = r["_n_opts"]
                     row = {
@@ -163,6 +203,7 @@ def main() -> None:
                           f"elapsed={el/60:.1f}m eta={el/max(1,n_done)*(len(todo)-n_done)/60:.1f}m",
                           flush=True)
         elif args.task == "verbalized":
+            from src.inference.scoring import extract_verbalized
             batches = make_batches(todo, tokenizer, args.batch_size)
             for batch in batches:
                 enc = tokenizer([r["prompt"] for r in batch], return_tensors="pt",
@@ -192,6 +233,8 @@ def main() -> None:
                 f.flush()
                 print(f"  rows={n_done}/{len(todo)}", flush=True)
         else:  # textscore
+            from src.inference.scoring import score_option_texts
+
             for r in todo:
                 sc = score_option_texts(model, tokenizer, r["prompt"], r["_options"])
                 n_opts = r["_n_opts"]
@@ -207,14 +250,22 @@ def main() -> None:
                 f.flush()
                 n_done += 1
     elapsed = time.time() - t_start
-    # ru_maxrss est en octets sous macOS et en kilo-octets sous Linux.
-    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    peak_gb = rss / 1e9 if sys.platform == "darwin" else rss / 1e6
+    if args.backend == "mlx":
+        from src.inference import mlx_backend
+        peak_gb, peak_src = mlx_backend.peak_gb(), "mlx.get_peak_memory"
+    else:
+        # ru_maxrss est en octets sous macOS et en kilo-octets sous Linux.
+        rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        peak_gb, peak_src = round(rss / 1e9 if sys.platform == "darwin" else rss / 1e6, 2), "ru_maxrss"
     timing = {"model_short": args.model_short, "task": args.task, "n_rows": n_done,
+              "backend": args.backend, "dtype": args.dtype,
               "seconds": round(elapsed, 1),
               "seconds_per_item": round(elapsed / max(1, n_done), 3),
-              "peak_memory_gb": round(peak_gb, 2), "batch_size": args.batch_size,
-              "threads": args.threads}
+              "peak_memory_gb": peak_gb, "peak_memory_source": peak_src,
+              "memory_budget_gb": 12.0,
+              "memory_margin_gb": (round(12.0 - peak_gb, 2)
+                                   if peak_gb is not None else None),
+              "batch_size": args.batch_size, "threads": args.threads}
     with open(os.path.join(ROOT, "results", "logs",
                            f"timing__{args.task}__{args.model_short}.json"), "w") as f:
         json.dump(timing, f, indent=2)

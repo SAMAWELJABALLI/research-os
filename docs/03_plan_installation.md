@@ -1,5 +1,8 @@
 # Plan d'installation, étape par étape
 
+**Périmètre** : tout se fait dans `~/research/research-os`. Aucune commande hors de
+ce dossier sans accord explicite.
+
 Rien n'est exécuté avant ta validation. Chaque phase a un **critère de succès**
 explicite et un **retour arrière**. Si une porte échoue, on s'arrête : on ne
 « contourne » pas un test de validation, on diagnostique.
@@ -160,13 +163,22 @@ correspond à l'exécution réelle (vérifiable à la main dans le terminal).
 
 ### 4.1 Projet Python
 
+Le dépôt déclare déjà ses dépendances (`pyproject.toml`, `uv.lock`) : on synchronise,
+on n'invente pas une liste.
+
 ```bash
 cd ~/research/research-os
-uv init --python 3.12
-uv add numpy scipy pandas statsmodels scikit-learn matplotlib pyyaml tqdm huggingface_hub
-uv add mlx-lm
-uv add --dev pytest
+uv sync --extra mlx            # palier A : MLX seul, torch n'est pas installé
+# palier B, sur GPU : uv sync --extra mlx --extra transformers
 ```
+
+Les extras sont séparés à dessein : `--extra mlx` n'installe pas torch, et le
+runner s'importe sans torch (vérifié). Le moteur d'inférence se choisit à
+l'exécution, pas à l'installation.
+
+**Règle de précision** : bf16 uniquement. Les paliers A et B mesurent des
+probabilités, et la quantification déplace exactement cette quantité
+(pré-enregistrement §6.5).
 
 Vérification de l'accélération matérielle :
 
@@ -181,7 +193,22 @@ print("device:", mx.default_device(), "GFLOPS:", round(10*2*2048**3/(time.time()
 PY
 ```
 
-### 4.2 Données
+### 4.2 LaTeX
+
+```bash
+brew install --cask mactex-no-gui
+brew install --cask font-amiri font-noto-sans-devanagari
+eval "$(/usr/libexec/path_helper)"
+```
+
+MacTeX no-GUI plutôt que BasicTeX : le papier contient de l'arabe et du devanagari,
+donc il faut lualatex + fontspec + bidi, et ces paquets se cassent en silence sur
+une installation partielle. 5,7 Go contre une demi-journée de débogage.
+
+**Porte** : `lualatex --version` répond, et un document minimal avec `fontspec` et
+du texte arabe compile.
+
+### 4.3 Données
 
 ```bash
 uv run python data/download.py --dataset belebele
@@ -194,20 +221,32 @@ meilleur test de restauration. On doit retrouver **171 items valides** et un rap
 d'alignement à 900/900. Si ce n'est pas le cas, quelque chose a changé côté dataset
 et il faut le documenter (la révision HF de Belebele est `c8e56b6f`).
 
-### 4.3 Pilote de performance
+### 4.4 Pilote de performance
 
-Avant de planifier quoi que ce soit, mesurer :
+Les arguments sont ceux du script, pas ceux qu'on aimerait qu'il ait :
 
 ```bash
-uv run python src/inference/run.py --model Qwen/Qwen2.5-1.5B-Instruct \
-    --task main --n_items 20 --langs eng_Latn --dtype bfloat16 --backend mlx
+uv run python src/inference/run.py \
+    --model_id <palier A, ex. Qwen/Qwen2.5-3B-Instruct> \
+    --model_short qwen25-3b \
+    --task pilot --backend mlx --langs eng_Latn,fra_Latn,arb_Arab,spa_Latn,hin_Deva
+uv run python experiments/E0_pilot/run.py
 ```
 
-On note : secondes par item, mémoire de pointe, et on extrapole la matrice complète.
-Toute estimation ultérieure découle de cette mesure, pas d'une intuition.
+`E0_pilot` donne π̂ avec son intervalle, la vitesse mesurée, la mémoire de pointe
+et la projection de durée du palier A. Rien de tout cela n'est estimé à la main.
 
-**Porte P4** : 171 items reconstruits, rapport d'alignement identique, temps par
-item mesuré et documenté dans `PROJECT_STATUS.md`.
+**Contrôle mémoire** : `timing__pilot__*.json` porte `peak_memory_gb`,
+`memory_budget_gb` (12 Go sur 16) et `memory_margin_gb`. Une marge négative
+signifie que le modèle ne tient pas : on change de modèle, pas de budget.
+
+**Parité des moteurs** : avant tout run, `uv run pytest tests/test_backend_parity.py -q`
+compare MLX et transformers en bf16 sur 5 items (tolérance 1e-2, argmax identique).
+Si ce test échoue, aucun résultat n'est produit.
+
+**Porte P4** : 171 items reconstruits, rapport d'alignement identique, parité des
+moteurs vérifiée, temps par item et mémoire de pointe mesurés dans
+`PROJECT_STATUS.md`, et un PDF vide mais valide produit par `lualatex`.
 
 **Retour arrière** : supprimer le venv `.venv` et `data/` ; rien de système.
 

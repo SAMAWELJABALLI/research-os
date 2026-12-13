@@ -224,6 +224,38 @@ Si c'était le cas, π̂ mesuré sur le pilote serait un majorant prudent pour l
 benchmark — ce qui va dans le sens d'un tableau de puissance conservateur, jamais
 d'un tableau optimiste.
 
+### 6.5 Moteur d'inférence et non-quantification
+
+Les deux paliers mesurent des probabilités, et la calibration **est** la quantité
+étudiée. Des poids quantifiés déplacent cette quantité : le 4 bits n'est donc pas un
+détail d'implémentation, c'est un changement de ce qu'on mesure.
+
+| Palier | Modèles | Moteur | Précision |
+|---|---|---|---|
+| A, local (16 Go) | ≤ 4B | MLX (`mlx-lm`) | bf16 |
+| B, GPU | 8B | transformers | bf16 |
+| Sensibilité | un seul 4B, bf16 contre 4 bits | MLX | étiquetée secondaire |
+
+Règles :
+
+1. **Aucun résultat principal ne provient d'un modèle quantifié.** La ligne
+   « Précision : bf16, non quantifié » du §4 tient pour les deux paliers.
+2. **L'étude de sensibilité 4 bits**, si elle est menée, porte sur un seul modèle
+   4B, compare ECE et CLCD entre bf16 et 4 bits, et se présente comme un contrôle de
+   robustesse. Elle ne remplace jamais un résultat et n'entre dans aucun test
+   d'hypothèse.
+3. **Les deux moteurs doivent mesurer la même chose.** `tests/test_backend_parity.py`
+   compare les probabilités des options sur 5 items d'un petit modèle : tolérance de
+   **1e-2 en valeur absolue** et argmax identique sur les 5 items. La tolérance est
+   un ordre de grandeur sous la résolution de 0,1 des métriques rapportées : en
+   dessous, l'écart ne peut déplacer aucun chiffre du papier ; au-dessus, il
+   signale une différence de moteur. Si le test échoue, aucun run n'est lancé.
+4. **La mémoire de pointe est lue dans le moteur** (`mlx.get_peak_memory`), jamais
+   estimée, et comparée à un budget de **12 Go sur 16**. Une marge négative signifie
+   que le modèle ne tient pas : on change de modèle, pas de budget.
+5. **Le modèle de l'agent** (Qwen3-4B en 4 bits, §6.2 du plan d'installation) n'est
+   pas concerné : il n'est pas mesuré, il écrit du code.
+
 ## 7. Règles de décision
 
 | Hypothèse | Soutenue si | Non soutenue si |
@@ -307,3 +339,4 @@ conclusion principale.
 | 2026-12-13 | §6.2 réécrit : **option A retenue**. Pilote de 23 items hors benchmark, servant à valider le pipeline, à mesurer le coût par item et à contrôler π̂ ∈ [0,10 ; 0,40] — jamais à redimensionner l'étude. Analyse principale sur 171 items | décision du porteur de projet. Si π̂ sort de la plage, le tableau du §6.1 est étendu, α et la puissance visée ne bougent pas |
 | 2026-12-13 | §6.3 ajouté : analyse de biais de sélection, précision en condition A sur les 171 retenus contre les 229 écartés, par langue, avec intervalles bootstrap et Holm | demande du porteur de projet : le filtrage peut retenir les items faciles. Contrôle de validité, pas un test d'hypothèse ; aucune correction des résultats principaux |
 | 2026-12-13 | §6.4 ajouté : rendement du pilote 26,1 % contre 42,7 %, **non expliqué et non investigué** | consigné comme observation à rapporter, pas comme déviation. Aucune action |
+| 2026-12-13 | §6.5 ajouté : moteur d'inférence par palier (MLX bf16 ≤ 4B, transformers bf16 pour les 8B), interdiction de résultat principal quantifié, étude de sensibilité 4 bits strictement secondaire, test de parité à 1e-2, budget mémoire de 12 Go mesuré dans le moteur | décision du porteur de projet : « ouverts, non quantifiés » était déjà au §4, le moteur ne l'était pas. Aucun run lancé à ce jour |

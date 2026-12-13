@@ -1,4 +1,20 @@
-# AGENTS.md — mémoire de travail du dépôt
+# AGENTS.md
+
+## Chemins et périmètre
+
+Le dépôt vit dans `~/research/research-os` sur le Mac de l'auteur. C'est le seul
+répertoire de travail : aucune commande hors de ce dossier sans accord explicite.
+
+## Moteur d'inférence (pré-enregistrement §6.5)
+
+- Palier A, local, modèles ≤ 4B : `--backend mlx`, **bf16**, un prompt à la fois.
+- Palier B, GPU, modèles 8B : `--backend transformers`, bf16.
+- **Aucun résultat principal quantifié.** Le 4 bits n'existe que comme étude de
+  sensibilité secondaire, sur un seul 4B, et jamais dans un test d'hypothèse.
+- Avant tout run : `uv run pytest tests/test_backend_parity.py -q`. Les deux moteurs
+  doivent s'accorder à 1e-2 près sur les probabilités, argmax identique.
+- Mémoire de pointe lue dans le moteur, budget 12 Go sur 16. Marge négative : on
+  change de modèle, pas de budget.
 
 ## Nature du dépôt
 
@@ -66,7 +82,7 @@ purgé de ses résultats non obtenus, aucune expérience lancée. Voir
 
 ```bash
 uv sync                                    # environnement verrouillé (Python 3.12)
-uv run pytest tests -q                     # 16 tests
+uv run pytest tests -q                     # 16 tests, parité des moteurs incluse
 python3 data/validate_data.py              # rapport de validation
 python3 scripts/check_arr_dates.py --after "January 2027"
 python3 scripts/power_analysis.py          # différences détectables

@@ -1,13 +1,16 @@
 # PROJECT_STATUS
 
-Dernière mise à jour : 2026-12-13 (session 2, après reprise de l'archive).
+Dernière mise à jour : 2026-12-13 (session 3, audit machine reçu, P1 ouvert).
 
 ## Phase
 
 **Données reconstruites et vérifiées. Manuscrit purgé de ses résultats non obtenus.
 Aucune expérience exécutée. Aucun modèle installé.**
 
-Le projet est prêt à entrer en P1 (installation) sur la machine du porteur de projet.
+Audit du Mac reçu (M3, 16 Go, 187 Go libres, brew/git/uv/node présents, LaTeX et
+Ollama absents). P1 fermé côté dépôt : dépendances déclarées et verrouillées,
+backend MLX bf16 écrit, parité des moteurs testée. Reste à exécuter P2–P4 sur la
+machine : Ollama, agent, MLX, LaTeX, données, pilote.
 
 ## Ce qui est vrai aujourd'hui, et vérifiable
 
@@ -18,11 +21,13 @@ Le projet est prêt à entrer en P1 (installation) sur la machine du porteur de 
 | Benchmark dérivé | 400 → 296 → **171 items**, **2 565 enregistrements** | `data/linguafide_qa/linguafide_qa_stats.json` |
 | Validation de la construction | 0 erreur de reconstruction, 8 paires invalides, 99,88 % sous 0,5 de fuite | `data/metadata/linguafide_qa_validation.json` |
 | Échantillon d'annotation | 200 paires (40 par langue), versions A et B | `data/annotation_sample.jsonl` |
-| Tests | **12 passent** | `python3 -m pytest tests -q` |
+| Tests | **16 passent, 1 sauté** (parité des moteurs, faute de torch ici) | `uv run pytest tests -q` |
+| Environnement | Python 3.12 verrouillé, 83 paquets | `pyproject.toml`, `uv.lock` |
+| Moteurs | MLX bf16 (≤ 4B, palier A), transformers bf16 (8B, palier B), aucun résultat quantifié | `PREREGISTRATION.md` §6.5 |
 | Manuscrit | compile-squelette ; résultats, discussion, conclusion **vidés** | `paper/sections/` |
 | Bibliographie | 43 entrées ACL extraites de l'anthologie + 7 hors ACL vérifiées | `paper/references.bib` |
 | Licence des données | CC BY-SA 4.0, attribution et modifications | `data/README.md` |
-| Pré-enregistrement | gelé, seuils figés, puissance détaillée, pilote exclu | `PREREGISTRATION.sha256` |
+| Pré-enregistrement | gelé, seuils figés, puissance détaillée, pilote exclu, moteur et non-quantification §6.5 | `PREREGISTRATION.sha256` |
 | Pilote | 23 items hors benchmark, option A : pipeline, coût, contrôle de π̂ | `data/pilot/` |
 | Biais de sélection | analyse prévue (E7), 171 vs 229, étiquettes prêtes | `data/selection_bias/` |
 | Identité | Samawel Jaballi, Université de Bordeaux, LaBRI | `CITATION.cff` |

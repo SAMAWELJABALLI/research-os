@@ -13,17 +13,7 @@ from __future__ import annotations
 
 import torch
 
-from .prompts import LETTERS
-
-
-def letter_token_ids(tokenizer, n_options: int) -> list[int]:
-    ids = []
-    for letter in LETTERS[:n_options]:
-        enc = tokenizer.encode(letter, add_special_tokens=False)
-        if len(enc) != 1:
-            raise ValueError(f"letter {letter!r} is not a single token: {enc}")
-        ids.append(enc[0])
-    return ids
+from .letters import letter_token_ids  # noqa: F401  (réexporté pour les appelants)
 
 
 @torch.inference_mode()
