@@ -36,8 +36,14 @@ def head_fp32_weight(model):
     head = model.get_output_embeddings()
     if head is None:
         raise ValueError("modèle sans tête de sortie : utiliser --head model")
-    w = head.weight.detach().to(torch.float32)
-    bias = head.bias.detach().to(torch.float32) if head.bias is not None else None
+    # copy=True : quand les embeddings sont liés, lm_head.weight EST
+    # embed_tokens.weight. Sans copie, un tenseur déjà en fp32 serait partagé et
+    # une écriture ultérieure corromprait le modèle.
+    w = head.weight.detach().to(dtype=torch.float32, copy=True)
+    if w.data_ptr() == head.weight.data_ptr():
+        raise RuntimeError("la copie fp32 partage le stockage des poids du modèle")
+    bias = (head.bias.detach().to(dtype=torch.float32, copy=True)
+            if head.bias is not None else None)
     return w, bias
 
 

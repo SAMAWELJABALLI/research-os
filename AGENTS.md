@@ -20,6 +20,10 @@ répertoire de travail : aucune commande hors de ce dossier sans accord explicit
   `experiments/E9_parity/run.py` (`src/metrics/precision.py`). L'ECE ne décide plus
   rien : à n=50 elle bouge de 0,027 au p90 sous une perturbation de 5e-3. Un modèle
   candidat passe `--candidate` (20 items, fp32 contre fp16) avant d'entrer.
+- Embeddings liés : Qwen2.5-0.5B/1.5B n'ont pas d'attribut `lm_head` sous mlx_lm
+  (la tête est `embed_tokens.as_linear`). `head_fp32_weight` gère les deux cas ;
+  côté transformers, la copie fp32 ne doit jamais partager le stockage du modèle
+  (`copy=True`), sinon une écriture corromprait les embeddings.
 - Le runner s'arrête si les probabilités sont non finies ou si la masse des options
   s'effondre (`check_scores`), et écrit `results/logs/guard__*.json`.
 

@@ -83,11 +83,19 @@ def peak_gb() -> float | None:
 
 
 def head_fp32_weight(model):
-    """fp32 copy of the output head; see src.inference.scoring.head_fp32_weight."""
+    """fp32 copy of the output head; see src.inference.scoring.head_fp32_weight.
+
+    Tied models have no `lm_head`: mlx_lm computes the logits with
+    `model.model.embed_tokens.as_linear`, so the head weight is the embedding
+    matrix. Qwen2.5-0.5B and 1.5B are tied, and so are most small models.
+    """
     head = getattr(model, "lm_head", None)
-    if head is None:
-        raise ValueError("modèle sans lm_head : utiliser --head model")
-    return head.weight.astype(mx.float32), getattr(head, "bias", None)
+    if head is not None:
+        return head.weight.astype(mx.float32), getattr(head, "bias", None)
+    emb = getattr(getattr(model, "model", None), "embed_tokens", None)
+    if emb is None:
+        raise ValueError("ni lm_head ni embed_tokens : utiliser --head model")
+    return emb.weight.astype(mx.float32), None
 
 
 def _last_logits(model, toks, head):
