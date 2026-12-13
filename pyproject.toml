@@ -1,0 +1,33 @@
+[project]
+name = "research-os"
+version = "0.1.0"
+description = "LINGUAFIDE-QA : calibration interlingue et prédiction sélective en NLP multilingue"
+requires-python = ">=3.12,<3.13"
+
+# Coeur d'analyse : suffisant pour reconstruire les données, lancer les tests et
+# produire tables et figures. Les moteurs d'inférence sont des extras, parce que
+# le choix dépend du matériel (voir docs/03_plan_installation.md, P4).
+dependencies = [
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "pandas>=2.2",
+    "matplotlib>=3.9",
+    "huggingface-hub>=0.26",
+    "pyyaml>=6.0",
+    "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+# Inférence des modèles sous test sur Apple Silicon (4 bits, mémoire unifiée).
+mlx = ["mlx-lm>=0.20; sys_platform == 'darwin'"]
+# Inférence de référence, portable, en bfloat16 : réservée aux modèles <= 4B.
+transformers = ["torch>=2.5", "transformers>=4.45", "accelerate>=1.0"]
+[dependency-groups]
+# Installé par `uv sync` : les tests doivent tourner sans option supplémentaire.
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.uv]
+# Les extras ne sont pas installés par défaut : `uv sync --extra mlx` sur le Mac.

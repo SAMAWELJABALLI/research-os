@@ -65,7 +65,8 @@ purgé de ses résultats non obtenus, aucune expérience lancée. Voir
 ## Commandes de contrôle
 
 ```bash
-python3 -m pytest tests -q                 # 12 tests
+uv sync                                    # environnement verrouillé (Python 3.12)
+uv run pytest tests -q                     # 16 tests
 python3 data/validate_data.py              # rapport de validation
 python3 scripts/check_arr_dates.py --after "January 2027"
 python3 scripts/power_analysis.py          # différences détectables

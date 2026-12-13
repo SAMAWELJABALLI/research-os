@@ -43,7 +43,8 @@ for f in \
   paper/main.pdf \
   README.md \
   CITATION.cff \
-  requirements.txt \
+  pyproject.toml \
+  uv.lock \
   PROJECT_STATUS.md \
   data/download.py \
   data/prepare_belebele.py \
