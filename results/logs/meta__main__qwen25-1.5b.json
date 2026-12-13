@@ -1,0 +1,22 @@
+{
+  "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+  "model_short": "qwen25-1.5b",
+  "task": "main",
+  "backend": "transformers",
+  "dtype": "float32",
+  "head": "model",
+  "torch": "2.15.0+cu132",
+  "attn": "sdpa",
+  "param_dtype": "torch.float32",
+  "device": "cpu",
+  "python": "3.12.16",
+  "cpu_count": 4,
+  "threads": 4,
+  "batch_size": 4,
+  "n_items_arg": 400,
+  "languages": [
+    "eng_Latn"
+  ],
+  "timestamp": "2026-12-13T20:37:37",
+  "max_length": 2048
+}

@@ -1,0 +1,15 @@
+{
+  "model_short": "qwen25-1.5b",
+  "task": "main",
+  "n_rows": 171,
+  "backend": "transformers",
+  "dtype": "float32",
+  "seconds": 665.3,
+  "seconds_per_item": 3.891,
+  "peak_memory_gb": 9.83,
+  "peak_memory_source": "ru_maxrss",
+  "memory_budget_gb": 12.0,
+  "memory_margin_gb": 2.17,
+  "batch_size": 4,
+  "threads": 4
+}
