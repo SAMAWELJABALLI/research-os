@@ -4,12 +4,12 @@
   "n_rows": 171,
   "backend": "transformers",
   "dtype": "float32",
-  "seconds": 333.6,
-  "seconds_per_item": 1.951,
-  "peak_memory_gb": 5.06,
+  "seconds": 311.3,
+  "seconds_per_item": 1.82,
+  "peak_memory_gb": 4.82,
   "peak_memory_source": "ru_maxrss",
   "memory_budget_gb": 12.0,
-  "memory_margin_gb": 6.94,
+  "memory_margin_gb": 7.18,
   "batch_size": 8,
   "threads": 4
 }
