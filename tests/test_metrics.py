@@ -108,8 +108,8 @@ def test_belebele_alignment_invariants():
             assert L["options"][it["gold_index"]] == L["gold_text"]
 
 
-def test_clasp_qa_crossed_design():
-    path = os.path.join(ROOT, "data", "clasp_qa", "clasp_qa.jsonl")
+def test_linguafide_qa_crossed_design():
+    path = os.path.join(ROOT, "data", "linguafide_qa", "linguafide_qa.jsonl")
     if not os.path.exists(path):
         return
     recs = [json.loads(l) for l in open(path, encoding="utf-8")]
@@ -132,8 +132,8 @@ def test_clasp_qa_crossed_design():
 
 
 def test_validation_report_matches_data():
-    vpath = os.path.join(ROOT, "data", "metadata", "clasp_qa_validation.json")
-    dpath = os.path.join(ROOT, "data", "clasp_qa", "clasp_qa.jsonl")
+    vpath = os.path.join(ROOT, "data", "metadata", "linguafide_qa_validation.json")
+    dpath = os.path.join(ROOT, "data", "linguafide_qa", "linguafide_qa.jsonl")
     if not (os.path.exists(vpath) and os.path.exists(dpath)):
         return
     rep = json.load(open(vpath, encoding="utf-8"))

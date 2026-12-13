@@ -72,7 +72,8 @@ and Selective Prediction in Multilingual LLMs ».
 ## Décision attendue
 
 Je n'écris **aucun** nom dans le manuscrit avant ta réponse. En attendant, le
-manuscrit utilise les macros `\sys` et `\bench`, réglées sur `TBD`, et la fiche
+manuscrit utilise les macros `\sys` et `\bench`, réglées sur `LINGUAFIDE` et
+`LINGUAFIDE-QA` depuis la validation du 2026-12-13, et la fiche
 dataset porte la mention « nom en cours de validation ».
 
 Si tu valides LINGUAFIDE, je fais le renommage complet (macros, chemins

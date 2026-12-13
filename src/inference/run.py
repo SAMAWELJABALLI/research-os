@@ -1,9 +1,9 @@
-"""Checkpointed, batched inference runner for CLASP.
+"""Checkpointed, batched inference runner for LINGUAFIDE.
 
 Tasks
 -----
 main        4-option letter scoring on the parallel Belebele subset (E1-E3)
-evidence    5-option letter scoring on CLASP-QA conditions A and B (E4)
+evidence    5-option letter scoring on LINGUAFIDE-QA conditions A and B (E4)
 textscore   full-option sequence scoring on a subset (validity check)
 verbalized  free-form answer + confidence on a subset (secondary confidence)
 
@@ -47,7 +47,7 @@ def load_records(task: str, n_items: int, langs: list[str]) -> list[dict]:
                             "passage": L["passage"], "question": L["question"],
                             "options": L["options"], "gold_index": it["gold_index"]})
         return out
-    path = os.path.join(ROOT, "data", "clasp_qa", "clasp_qa.jsonl")
+    path = os.path.join(ROOT, "data", "linguafide_qa", "linguafide_qa.jsonl")
     recs = [json.loads(line) for line in open(path, encoding="utf-8")]
     recs = [r for r in recs if r["language"] in langs and r["condition"] in ("A", "B")]
     keep = set(sorted({r["item_id"] for r in recs})[:n_items])

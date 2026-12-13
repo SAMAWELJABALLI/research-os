@@ -26,7 +26,7 @@ QUERIES = [
     "cross-lingual consistency multilingual models",
 ]
 
-UA = {"User-Agent": "CLASP-research/1.0 (mailto:research@example.org)"}
+UA = {"User-Agent": "LINGUAFIDE-research/1.0 (mailto:research@example.org)"}
 
 
 def crossref(q, rows=10):

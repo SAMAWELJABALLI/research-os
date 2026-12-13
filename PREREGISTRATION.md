@@ -108,12 +108,41 @@ langue sur ECE et sur les courbes risque-couverture.
 - Seuil d'interprétation : un écart n'est commenté que si son IC exclut zéro **et**
   qu'il survit à Holm.
 
-**Puissance** (`scripts/power_analysis.py`, McNemar, 80 %, α bilatéral) :
+### 6.1 Analyse de puissance
 
-| n items | discordance | plus petit écart détectable (α = 0,05) | après Holm/10 |
+Reproductible par `python3 scripts/power_analysis.py`, dont les hypothèses sont
+reproduites ici pour qu'un relecteur puisse refaire le calcul sans lire le code.
+
+| Paramètre | Valeur retenue | Pourquoi |
+|---|---|---|
+| Test | McNemar apparié sur les items | les mêmes items sont posés dans chaque langue ; seul un test apparié exploite cette structure et reste valide quand la difficulté des items varie |
+| Hypothèses testées | H0 : P(correct en A, faux en B) = P(faux en A, correct en B) | formulation standard du McNemar |
+| Calcul de puissance | approximation normale de Connor (1987) : Φ((δ√n − z·√π)/√(π − δ²)) | le test exact n'a pas de forme fermée pour la puissance ; l'approximation est fiable pour n ≥ 100 |
+| α | 0,05 bilatéral | convention |
+| α après correction | 0,005 (Holm sur 10 comparaisons) | 5 langues → C(5,2) = 10 comparaisons deux à deux |
+| Puissance visée | 0,80 | convention |
+| Taux de discordance π | 0,10 à 0,40, scénario central 0,20 | **hypothèse, non mesure** — voir ci-dessous |
+| Effet δ | écart de précision entre deux langues, en points | |
+
+**D'où vient π.** De nulle part : aucune mesure exploitable n'existe. La session
+précédente avait lancé un seul modèle sur 59 items d'arabe, avec une discordance
+élevée, mais les sorties ont été perdues avec le sandbox. π = 0,20 est donc un
+scénario central prudent, et la plage 0,10–0,40 couvre les cas favorables et
+défavorables. **π sera remplacé par la valeur mesurée sur le pilote** (50 items par
+langue, premier modèle du palier A) avant le run principal ; le tableau sera
+recalculé et la valeur mesurée publiée dans l'article. Si la discordance mesurée
+dépasse 0,40, le tableau est étendu — α et la puissance visée ne bougent pas.
+
+**Limite de l'approximation.** Elle ignore la corrélation entre items d'un même
+passage. Elle est faible ici : un seul item est retenu par passage FLORES. La
+corrélation entre langues, elle, est précisément ce que l'appariement exploite.
+
+| n items | discordance π | plus petit δ détectable (α = 0,05) | après Holm/10 |
 |---|---|---|---|
+| 171 | 10 % | 6,7 pts | 8,7 pts |
 | 171 | 20 % | 9,5 pts | 12,4 pts |
 | 171 | 30 % | 11,7 pts | 15,1 pts |
+| 171 | 40 % | 13,5 pts | 17,5 pts |
 | 380 | 20 % | 6,4 pts | 8,3 pts |
 | 855 | 20 % | 4,3 pts | 5,6 pts |
 
@@ -131,6 +160,27 @@ argument explicite en faveur du palier B.
 | H3 | écart de risque à couverture appariée significatif après Holm | sinon |
 | H4 | taux d'abstention diffèrent entre langues (test apparié) | sinon |
 | H5 | ordre par ECE ≠ ordre par dispersion, **ou** recalibration ne réduit pas la dispersion | ordres identiques et dispersion réduite |
+
+### 7.1 Seuils figés
+
+Ces quatre valeurs sont **gelées le 2026-12-13, avant tout run du palier A**. Elles
+ne sont pas des résultats : elles ont été fixées sur la base de la construction des
+données, avant de voir la moindre sortie de modèle.
+
+| Seuil | Valeur | Où il s'applique | Si le seuil n'est pas atteint |
+|---|---|---|---|
+| Accord inter-annotateur | κ ≥ 0,60 | annotation de la condition B (§8) | la condition B n'est pas décrite comme « sans réponse » ; analyse restreinte au sous-ensemble à fuite nulle |
+| Fuite résiduelle maximale | ≤ 0,25 | éligibilité d'un item à la construction | l'item est écarté du benchmark |
+| Couverture appariée principale | 0,80 | comparaison de risque sélectif entre langues (H3) | rien à faire : c'est la couverture à laquelle H3 est évaluée |
+| Couvertures secondaires | 0,50 / 0,70 / 0,90 | courbes risque-couverture | rapportées, non testées |
+
+**Toute modification de ces seuils après le gel est une déviation** : elle est
+consignée en §12 avec sa date et sa raison, et l'article précise quelles analyses
+précèdent et suivent le changement. Un seuil déplacé après avoir vu les résultats
+transforme un test confirmatoire en analyse exploratoire, et sera présenté comme tel.
+
+L'empreinte de la version gelée est dans `PREREGISTRATION.sha256` (le fichier ne
+peut pas contenir sa propre empreinte).
 
 Une hypothèse non soutenue est **publiée comme non soutenue**. Aucune hypothèse ne
 sera reformulée après avoir vu les résultats ; une question nouvelle issue des

@@ -31,7 +31,7 @@ pas le sujet, c'est la preuve.
 | Option | Date | Réalité |
 |---|---|---|
 | A. ARR janvier 2027 | soumission **4 janvier 2027** (22 jours) | il faudrait installer, refaire tourner, analyser, écrire, relire et empaqueter en trois semaines, sur un portable 16 Go. Techniquement possible au rabais, pas au niveau ACL |
-| **B. Cycle suivant** | ~mars 2027 (dates non publiées) | marge pour la validation humaine, un modèle de plus, une vraie relecture |
+| **B. Cycle suivant** | mi-mars 2027 — **inférence**, dates non publiées | marge pour la validation humaine, un modèle de plus, une vraie relecture |
 
 **Recommandation : B.** Un papier solide en mars vaut mieux qu'un papier mince en
 janvier : le risque n'est pas le rejet, c'est de consommer la crédibilité du sujet

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>CLASP-QA annotation interface</title>
+<title>LINGUAFIDE-QA annotation interface</title>
 <style>
   :root { --fg:#111; --muted:#666; --line:#ddd; --accent:#1a5fb4; }
   * { box-sizing: border-box; }
@@ -35,9 +35,9 @@
 </style>
 </head>
 <body>
-<h1>CLASP-QA — evidence-insufficiency annotation</h1>
+<h1>LINGUAFIDE-QA — evidence-insufficiency annotation</h1>
 <div class="sub">
-  Load <code>clasp_qa.jsonl</code>, judge whether the gold answer can still be derived
+  Load <code>linguafide_qa.jsonl</code>, judge whether the gold answer can still be derived
   from the modified passage, then export. Keys:
   <kbd>1</kbd> derivable · <kbd>2</kbd> not derivable · <kbd>3</kbd> unsure ·
   <kbd>s</kbd> skip · <kbd>b</kbd> back
@@ -162,7 +162,7 @@ document.getElementById('export').addEventListener('click', () => {
   const out = Object.values(ann).map(a => JSON.stringify(a)).join('\n') + '\n';
   const url = URL.createObjectURL(new Blob([out], {type:'application/jsonl'}));
   const a = document.createElement('a');
-  a.href = url; a.download = 'clasp_qa_annotations.jsonl'; a.click();
+  a.href = url; a.download = 'linguafide_qa_annotations.jsonl'; a.click();
   URL.revokeObjectURL(url);
 });
 </script>

@@ -1,4 +1,4 @@
-"""Automated validation of the CLASP-QA construction.
+"""Automated validation of the LINGUAFIDE-QA construction.
 
 Checks, per item and language:
   * conditions A, B, C are all present;
@@ -10,7 +10,7 @@ Checks, per item and language:
   * cross-language consistency of the transformation (same number of removed
     sentences, same gold index).
 
-Writes data/metadata/clasp_qa_validation.json and exits non-zero on a hard failure.
+Writes data/metadata/linguafide_qa_validation.json and exits non-zero on a hard failure.
 """
 from __future__ import annotations
 
@@ -23,13 +23,13 @@ from collections import defaultdict
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "data"))
 
-from construct_clasp_qa import split_sentences, support  # noqa: E402
+from construct_linguafide_qa import split_sentences, support  # noqa: E402
 
 LANGS = ["eng_Latn", "fra_Latn", "arb_Arab", "spa_Latn", "hin_Deva"]
 
 
 def main() -> int:
-    recs = [json.loads(l) for l in open(os.path.join(ROOT, "data", "clasp_qa", "clasp_qa.jsonl"),
+    recs = [json.loads(l) for l in open(os.path.join(ROOT, "data", "linguafide_qa", "linguafide_qa.jsonl"),
                                         encoding="utf-8")]
     by_key = {(r["item_id"], r["language"], r["condition"]): r for r in recs}
     items = sorted({r["item_id"] for r in recs})
@@ -96,7 +96,7 @@ def main() -> int:
         "cross_language_removal_agreement": agreement,
         "human_validation": "none; items are machine-generated (see dataset card)",
     }
-    out = os.path.join(ROOT, "data", "metadata", "clasp_qa_validation.json")
+    out = os.path.join(ROOT, "data", "metadata", "linguafide_qa_validation.json")
     with open(out, "w") as f:
         json.dump(report, f, indent=2)
     print(json.dumps({k: v for k, v in report.items() if k != "problems"}, indent=2))

@@ -19,10 +19,10 @@ def main() -> None:
     ap.add_argument("--per-language", type=int, default=40)
     ap.add_argument("--seed", type=int, default=11)
     args = ap.parse_args()
-    recs = [json.loads(l) for l in open(os.path.join(ROOT, "data", "clasp_qa", "clasp_qa.jsonl"),
+    recs = [json.loads(l) for l in open(os.path.join(ROOT, "data", "linguafide_qa", "linguafide_qa.jsonl"),
                                         encoding="utf-8")]
     valid = set()
-    vpath = os.path.join(ROOT, "data", "metadata", "clasp_qa_validation.json")
+    vpath = os.path.join(ROOT, "data", "metadata", "linguafide_qa_validation.json")
     if os.path.exists(vpath):
         rep = json.load(open(vpath))
         valid = {tuple(x) for x in rep.get("invalid_pairs", [])}

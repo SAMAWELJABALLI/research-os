@@ -26,9 +26,9 @@ purgé de ses résultats non obtenus, aucune expérience lancée. Voir
 5. Toute installation, tout téléchargement > 5 Go, tout run > 1 h : accord préalable.
 6. Un résultat non commité et non poussé n'existe pas (le sandbox précédent a été
    détruit avec 488 lignes de résultats).
-7. Aucun nom de système ou de benchmark n'est écrit avant vérification : POLYLENS a
-   été rejeté, le nom est `TBD` dans `paper/main.tex`. Voir
-   `docs/05_verification_nom.md`.
+7. Le nom est arrêté : **LINGUAFIDE** (système) et **LINGUAFIDE-QA** (benchmark),
+   validé le 2026-12-13. Ne pas l'écrire sous une autre forme ; les macros `\sys` et
+   `\bench` de `paper/main.tex` sont la seule source.
 8. Le pré-enregistrement (`PREREGISTRATION.md`) est gelé avant le premier run. Toute
    déviation ultérieure va dans `DECISIONS.md`, jamais en réécrivant le protocole.
 
@@ -53,6 +53,7 @@ purgé de ses résultats non obtenus, aucune expérience lancée. Voir
 - `DECISIONS.md` — décisions du porteur de projet et corrections de reconstruction.
 - `PREREGISTRATION.md` — protocole, deux paliers de calcul.
 - `docs/05_verification_nom.md` — vérification du nom, limites de la vérification.
+- `data/README.md` — attribution et licence (CC BY-SA 4.0), modifications apportées.
 
 ## Commandes de contrôle
 
@@ -61,6 +62,8 @@ python3 -m pytest tests -q                 # 12 tests
 python3 data/validate_data.py              # rapport de validation
 python3 scripts/check_arr_dates.py --after "January 2027"
 python3 scripts/power_analysis.py          # différences détectables
+python3 scripts/check_manuscript.py        # refs, citations, placeholders
+python3 scripts/build_bib.py --anthology /tmp/anthology.bib  # 43 entrées ACL
 ```
 
 ## Piège de reproduction

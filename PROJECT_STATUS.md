@@ -15,11 +15,14 @@ Le projet est prêt à entrer en P1 (installation) sur la machine du porteur de 
 |---|---|---|
 | Données brutes Belebele, 5 langues | présentes, empreintes figées | `data/metadata/checksums.sha256` |
 | Alignement 5 langues | 900 clés identiques, position dorée identique à 100 % | `data/metadata/belebele_alignment_report.json` |
-| Benchmark dérivé | 400 → 296 → **171 items**, **2 565 enregistrements** | `data/clasp_qa/clasp_qa_stats.json` |
-| Validation de la construction | 0 erreur de reconstruction, 8 paires invalides, 99,88 % sous 0,5 de fuite | `data/metadata/clasp_qa_validation.json` |
+| Benchmark dérivé | 400 → 296 → **171 items**, **2 565 enregistrements** | `data/linguafide_qa/linguafide_qa_stats.json` |
+| Validation de la construction | 0 erreur de reconstruction, 8 paires invalides, 99,88 % sous 0,5 de fuite | `data/metadata/linguafide_qa_validation.json` |
 | Échantillon d'annotation | 200 paires (40 par langue), versions A et B | `data/annotation_sample.jsonl` |
 | Tests | **12 passent** | `python3 -m pytest tests -q` |
 | Manuscrit | compile-squelette ; résultats, discussion, conclusion **vidés** | `paper/sections/` |
+| Bibliographie | 43 entrées ACL extraites de l'anthologie + 7 hors ACL vérifiées | `paper/references.bib` |
+| Licence des données | CC BY-SA 4.0, attribution et modifications | `data/README.md` |
+| Pré-enregistrement | gelé, seuils figés, puissance détaillée | `PREREGISTRATION.sha256` |
 
 Les chiffres ci-dessus ont été obtenus **par exécution** dans cette session, pas
 recopiés de la session précédente. Ils reproduisent exactement ceux de l'archive
@@ -31,7 +34,7 @@ recopiés de la session précédente. Ils reproduisent exactement ceux de l'arch
 - **Aucun résultat de modèle.** `results/raw/` est vide : les sorties de la session
   précédente ont disparu avec le sandbox.
 - **Aucune validation humaine** de la condition B.
-- **Aucun nom arrêté** pour le système et le benchmark (POLYLENS rejeté).
+- ~~Aucun nom arrêté~~ : **LINGUAFIDE / LINGUAFIDE-QA**, validé le 2026-12-13.
 - **Aucune date officielle** pour le cycle ARR visé.
 - Pas de `requirements.txt` ni d'environnement gelé : ils seront produits en P1 sur
   la machine cible, pas ici.
@@ -39,6 +42,6 @@ recopiés de la session précédente. Ils reproduisent exactement ceux de l'arch
 ## Prochaine action
 
 1. Porteur de projet : `bash scripts/audit_mac.sh` → sortie transmise.
-2. Porteur de projet : valider ou refuser le nom (`docs/05_verification_nom.md`).
-3. Porteur de projet : créer le dépôt privé, puis pousser.
-4. Ensuite : P1 (installation), P2 (squelette), P3 (gel du pré-enregistrement).
+2. Porteur de projet : créer le dépôt privé, puis pousser.
+3. P1 à P4 avec portes de contrôle, une porte à la fois, sortie montrée avant de
+   passer à la suivante.

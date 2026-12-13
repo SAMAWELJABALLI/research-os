@@ -1,19 +1,23 @@
-# Dataset card — benchmark (nom en cours de validation)
+# Dataset card — LINGUAFIDE-QA
 
-> **Nom non arrêté au 2026-12-13.** « CLASP » et « POLYLENS » ont été rejetés
-> (collisions vérifiées, voir `docs/05_verification_nom.md`). Le nom définitif sera
-> appliqué en une seule passe, y compris aux chemins `data/clasp_qa/` du code.
+> Nom arrêté le 2026-12-13 après vérification (voir `docs/05_verification_nom.md`) :
+> « CLASP » et « POLYLENS » étaient déjà pris, « LINGUAFIDE » est libre sur
+> l'anthologie ACL, arXiv, OpenAlex, GitHub, PyPI et npm.
+
+**LINGUAFIDE-QA est une œuvre dérivée de Belebele et est distribuée sous
+CC BY-SA 4.0**, la licence de la source. L'attribution, la liste complète des
+modifications et les instructions de vérification sont dans `data/README.md`.
 
 ## Overview
 
-BENCHMARK-QA is a controlled extension of the Belebele reading-comprehension benchmark
+LINGUAFIDE-QA is a controlled extension of the Belebele reading-comprehension benchmark
 designed to test whether multilingual LLMs abstain when the evidence needed to answer
 is removed. Each item exists in three conditions in five languages, giving a fully
 cross-lingual, fully paired design.
 
 | Field | Value |
 |---|---|
-| Source | `facebook/belebele` (Hugging Face), revision pinned in `data/metadata/belebele_manifest.json` |
+| Source | `facebook/belebele` (Hugging Face), revision `c8e56b6fb6e58e7000e648ffb8828375ac7c059b`, verified byte-identical |
 | Source licence | CC BY-SA 4.0 |
 | Derived licence | CC BY-SA 4.0 (share-alike, inherited) |
 | Languages | `eng_Latn`, `fra_Latn`, `arb_Arab`, `spa_Latn`, `hin_Deva` |
@@ -60,7 +64,7 @@ after the leakage filter.
 
 `data/validate_data.py` re-derives condition B from condition A and checks
 reconstruction, gold-index consistency and residual coverage. Results
-(`data/metadata/clasp_qa_validation.json`):
+(`data/metadata/linguafide_qa_validation.json`):
 
 | Check | Result |
 |---|---|
@@ -102,15 +106,17 @@ multiple-choice reading comprehension. Not intended for training.
 
 | File | Content |
 |---|---|
-| `clasp_qa.jsonl` | 2,565 records |
-| `clasp_qa_stats.json` | per-condition, per-language counts |
+| `linguafide_qa.jsonl` | 2,565 records |
+| `linguafide_qa_stats.json` | per-condition, per-language counts |
 | `../metadata/belebele_alignment_report.json` | alignment verification for the source subset |
-| `../metadata/clasp_qa_validation.json` | automated validation report |
+| `../metadata/linguafide_qa_validation.json` | automated validation report |
 | `../metadata/checksums.sha256` | SHA-256 of every generated file |
 
 ## Citation
 
-If you use BENCHMARK-QA, cite this project and Belebele:
+If you use LINGUAFIDE-QA, cite this project and Belebele. Belebele is licensed
+CC BY-SA 4.0; redistribution of LINGUAFIDE-QA must keep this attribution, state the
+modifications listed in `data/README.md` §2, and remain under CC BY-SA 4.0.
 
 > Bandarkar et al. (2024). The Belebele Benchmark: a Parallel Reading Comprehension
 > Dataset in 122 Language Variants. ACL 2024. https://aclanthology.org/2024.acl-long.44/

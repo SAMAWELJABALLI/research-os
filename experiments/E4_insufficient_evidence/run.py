@@ -29,7 +29,7 @@ from src.metrics.loader import LANG_NAME, available_models, load_evidence  # noq
 from src.statistics.inference import cluster_bootstrap_ci  # noqa: E402
 
 TABLES = os.path.join(ROOT, "results", "tables")
-VALIDATION = os.path.join(ROOT, "data", "metadata", "clasp_qa_validation.json")
+VALIDATION = os.path.join(ROOT, "data", "metadata", "linguafide_qa_validation.json")
 
 
 def invalid_pairs() -> set[tuple[str, str]]:

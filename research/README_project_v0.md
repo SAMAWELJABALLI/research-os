@@ -1,3 +1,8 @@
+> **Document historique (v0, 2026-12-13, avant renommage).** Le projet s'appelle
+> désormais **LINGUAFIDE** et le benchmark **LINGUAFIDE-QA**. Les chemins cités ici
+> (`clasp_qa/`, `construct_clasp_qa.py`, `POLYLENS-QA`) ont été renommés depuis.
+> Voir `README.md` à la racine.
+
 # POLYLENS — One Question, Many Lenses
 
 Code, data and manuscript for *"One Question, Many Lenses: Cross-Lingual Confidence

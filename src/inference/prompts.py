@@ -1,4 +1,4 @@
-"""Prompt construction for CLASP.
+"""Prompt construction for LINGUAFIDE.
 
 The instruction scaffold is held constant in English across all item languages, so
 that a difference between languages cannot be attributed to a difference in

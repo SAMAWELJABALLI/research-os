@@ -1,4 +1,4 @@
-"""Build the aligned, parallel Belebele subset used by CLASP.
+"""Build the aligned, parallel Belebele subset used by LINGUAFIDE.
 
 Alignment key: (link, question_number). Belebele is human-translated, so the same
 key denotes the same passage and question in every language variant.

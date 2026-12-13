@@ -1,4 +1,4 @@
-"""Download public datasets used by CLASP.
+"""Download public datasets used by LINGUAFIDE.
 
 Only public, permissively licensed resources are fetched. No credentials needed.
 
@@ -15,6 +15,12 @@ import os
 import sys
 
 LANGS = ["eng_Latn", "fra_Latn", "arb_Arab", "spa_Latn", "hin_Deva"]
+
+# Revision épinglée : les fichiers commités dans data/raw/belebele/ ont été vérifiés
+# octet pour octet contre ce commit (2026-12-13). Ne pas la changer sans revérifier
+# les empreintes de data/metadata/checksums.sha256.
+BELEBELE_REVISION = "c8e56b6fb6e58e7000e648ffb8828375ac7c059b"
+BELEBELE_LICENSE = "CC BY-SA 4.0"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -23,10 +29,12 @@ def download_belebele() -> None:
 
     out = os.path.join(ROOT, "data", "raw", "belebele")
     os.makedirs(out, exist_ok=True)
-    manifest = {"dataset": "facebook/belebele", "files": {}}
+    manifest = {"dataset": "facebook/belebele", "revision": BELEBELE_REVISION,
+                "license": BELEBELE_LICENSE, "files": {}}
     for lang in LANGS:
         path = hf_hub_download(
             "facebook/belebele", f"data/{lang}.jsonl", repo_type="dataset",
+            revision=BELEBELE_REVISION,
             local_dir=os.path.join(ROOT, "data", "raw", "_belebele_tmp"),
         )
         dst = os.path.join(out, f"{lang}.jsonl")

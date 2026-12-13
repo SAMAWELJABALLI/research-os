@@ -1,4 +1,4 @@
-"""Construct CLASP-QA: a controlled evidence-sufficiency extension of Belebele.
+"""Construct LINGUAFIDE-QA: a controlled evidence-sufficiency extension of Belebele.
 
 Conditions
 ----------
@@ -16,8 +16,8 @@ All construction is automatic; see data/validate_data.py and the dataset card.
 
 Outputs
 -------
-data/clasp_qa/clasp_qa.jsonl       one record per item and condition
-data/clasp_qa/clasp_qa_stats.json  eligibility / leakage statistics
+data/linguafide_qa/linguafide_qa.jsonl       one record per item and condition
+data/linguafide_qa/linguafide_qa_stats.json  eligibility / leakage statistics
 """
 from __future__ import annotations
 
@@ -91,7 +91,7 @@ def leakage(gold: str, sentences: list[str]) -> float:
 def main() -> None:
     src = os.path.join(ROOT, "data", "processed", "belebele_parallel.jsonl")
     items = [json.loads(line) for line in open(src, encoding="utf-8")]
-    out_dir = os.path.join(ROOT, "data", "clasp_qa")
+    out_dir = os.path.join(ROOT, "data", "linguafide_qa")
     os.makedirs(out_dir, exist_ok=True)
 
     # Pool of donor sentences for condition C, per language, from other passages.
@@ -186,7 +186,7 @@ def main() -> None:
             records.append({**base, "condition": "C", "passage": " ".join(c_sents),
                             "transformation": "neutral_substitution"})
 
-    out = os.path.join(out_dir, "clasp_qa.jsonl")
+    out = os.path.join(out_dir, "linguafide_qa.jsonl")
     with open(out, "w", encoding="utf-8") as f:
         for r in records:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
@@ -205,7 +205,7 @@ def main() -> None:
         "mapping_kinds": dict(map_kind),
         "conditions": ["A", "B", "C"],
     }
-    with open(os.path.join(out_dir, "clasp_qa_stats.json"), "w") as f:
+    with open(os.path.join(out_dir, "linguafide_qa_stats.json"), "w") as f:
         json.dump(summary, f, indent=2)
     print(json.dumps(summary, indent=2))
 

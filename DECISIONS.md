@@ -9,21 +9,34 @@ l'ancienne.
 | Id | Décision | Conséquence appliquée |
 |---|---|---|
 | D1 | Continuer POLYLENS (projet, conception, données) | périmètre conservé : 5 langues, 3 conditions, Belebele |
-| D1b | Le nom « POLYLENS » est rejeté après vérification | macros du manuscrit en `TBD`, fiche dataset neutralisée, renommage en attente |
-| D2 | Cycle ARR de janvier 2027 abandonné, cible = cycle suivant | dates officielles non publiées ; veille via `scripts/check_arr_dates.py` |
+| D1b | Le nom « POLYLENS » est rejeté après vérification | renommage complet effectué |
+| D1c | **Nom arrêté : LINGUAFIDE / LINGUAFIDE-QA** (validé par le porteur de projet) | macros, chemins, fiche dataset, licence |
+| D2 | Cycle ARR de janvier 2027 abandonné, cible = cycle suivant | dates officielles non publiées ; veille via `scripts/check_arr_dates.py` ; « mi-mars 2027 » est une **inférence**, signalée comme telle partout |
 | D3 | Les API gratuites servent uniquement de *robustness check*, étiqueté (version + date) | jamais de résultat principal hors modèles locaux |
 | D4 | Demande d'accès GPU en cours (PlaFRIM via LaBRI, Jean Zay en accès dynamique GENCI) | protocole à deux paliers, aucun plafond de taille figé |
 | D5 | Annotation : plan C si un second annotateur, sinon plan B | échantillon de 200 paires généré, protocole réécrit, interface prête |
 | D6 | 3 modèles, 5 langues ; la saturation de confiance est un résultat explicite | saturation en mesure primaire du pré-enregistrement |
 | D7 | Autonomie encadrée | étapes soumises à validation ; `PREREGISTRATION.md` gelé avant les runs |
 
-## 2026-12-13 — Nom
+## 2026-12-13 — Nom : LINGUAFIDE arrêté
 
-- `POLYLENS` : 0 occurrence dans l'anthologie ACL et sur arXiv, mais 31 dépôts
-  GitHub et surtout un système de 2005 cité 277 fois. Rejeté.
-- Recommandation : `LINGUAFIDE` / `LINGUAFIDE-QA`, libre sur les cinq index
-  interrogeables, PyPI et npm. **En attente de validation.** Détail et limites de la
-  vérification : `docs/05_verification_nom.md`.
+**Décision du porteur de projet, 2026-12-13 : LINGUAFIDE (système) et
+LINGUAFIDE-QA (benchmark).**
+
+Comptes de vérification, refaits après suppression des accolades de protection de
+l'anthologie (piège qui rend invisible `{T}y{D}i {QA}` à une recherche de « tydi ») :
+
+| Candidat | Anthologie ACL | arXiv | OpenAlex | GitHub | PyPI | npm | Verdict |
+|---|---|---|---|---|---|---|---|
+| CLASP | **109** | — | collision | — | — | — | rejeté |
+| POLYLENS | 0 | 0 | système de 2005, 277 citations | **31** | libre | libre | rejeté |
+| **LINGUAFIDE** | **0** | **0** | **0** | libre | libre | libre | **retenu** |
+
+Appliqué le même jour : `\sys` et `\bench` dans `paper/main.tex`, `data/linguafide_qa/`,
+`data/construct_linguafide_qa.py`, fiches et documentation. Le nom scientifique
+`linguafide` est choisi pour sa lisibilité en anglais savant (*lingua* + *fide*,
+« la confiance qu'on peut accorder selon la langue ») et parce qu'il n'évoque aucun
+système existant. Limites de la vérification : `docs/05_verification_nom.md`.
 
 ## 2026-12-13 — Reconstruction du code
 
@@ -35,7 +48,7 @@ traces d'exécution, puis vérifiées par reproduction des résultats :
 | Fichier | Correction réappliquée | Preuve |
 |---|---|---|
 | `data/prepare_belebele.py` | `correct_answer_num` est 1-indexé → `gold_index = … - 1` | 900 clés alignées, accord de position dorée 1.0, 0 incohérence option/réponse |
-| `data/construct_clasp_qa.py` | signature `locate_evidence(sents, gold)` | 400 → 296 → 171 items, 2 565 enregistrements, identiques à la session d'origine |
+| `data/construct_linguafide_qa.py` | signature `locate_evidence(sents, gold)` | 400 → 296 → 171 items, 2 565 enregistrements, identiques à la session d'origine |
 | `data/validate_data.py` | rapport `invalid_pairs` + `frac_le_0.5` | 8 paires invalides, 99,88 % sous 0,5 |
 | `src/metrics/loader.py` | `margin()`, dtypes explicites, sous-ensemble de langues par variable d'environnement | tests |
 | `experiments/E3` | score = marge top1−top2, bootstrap apparié sur les items | revue |
@@ -74,6 +87,41 @@ manuscrit citait 50 clés sans aucune entrée.
   qu'elles ne seront pas saisies depuis la notice de l'éditeur.
 - Deux `\ref` pointaient vers des labels inexistants (`sec:setup`, `app:ablation`) :
   labels ajoutés.
+
+## 2026-12-13 — Bibliographie : les 7 dernières entrées
+
+Les 7 clés hors ACL sont résolues, chacune depuis une source vérifiable, sans
+saisie de mémoire :
+
+| Clé | Source | Remarque |
+|---|---|---|
+| `guo2017calibration` | PMLR v70, métadonnées `citation_*` de la page | pages 1321–1330 vérifiées |
+| `geifman2017selective` | `proceedings.neurips.cc`, page de l'article | pas de pages dans les métadonnées : omises plutôt qu'inventées |
+| `kadavath2022language` | DataCite, DOI `10.48550/arXiv.2207.05221` | 36 auteurs, préprint arXiv v4 |
+| `kuhn2023semantic` | OpenReview, champ `_bibtex` des auteurs | ICLR 2023 |
+| `lin2022teaching` | OpenReview, champ `_bibtex` des auteurs | **TMLR 2022, pas ICLR** — corrigé |
+| `wang2023selfconsistency` | OpenReview, champ `_bibtex` des auteurs | ICLR 2023 |
+| `xiong2024can` | OpenReview, champ `_bibtex` des auteurs | ICLR 2024 |
+
+DBLP a été essayé en premier, comme demandé : l'API répond par un contrôle
+anti-robot (HTTP 202, page Anubis), inutilisable depuis un script. OpenReview
+(v1 pour ICLR 2023, v2 ensuite) a fourni mieux que DBLP : le BibTeX déposé par les
+auteurs eux-mêmes.
+
+## 2026-12-13 — Licence des données
+
+Belebele est sous **CC BY-SA 4.0** (vérifié dans `cardData.license` de l'API Hugging
+Face, révision `c8e56b6f…`). LINGUAFIDE-QA en est un dérivé et est donc distribué
+sous la même licence, avec attribution et liste des modifications :
+`data/README.md` §1–2 et `data/DATASET_CARD.md`. Les 5 fichiers bruts ont été
+comparés octet pour octet à la révision épinglée : identiques.
+
+## 2026-12-13 — Gel du pré-enregistrement
+
+`PREREGISTRATION.md` est gelé avant tout run du palier A : hypothèses, métriques,
+seuils (κ ≥ 0,60 ; fuite ≤ 0,25 ; couverture appariée 0,80), hypothèses de puissance.
+Empreinte : `PREREGISTRATION.sha256`. Toute modification ultérieure va dans §12 du
+protocole et ici, jamais en réécrivant le texte gelé.
 
 ## Déviations par rapport au pré-enregistrement
 

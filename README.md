@@ -1,11 +1,12 @@
 # research-os — environnement de recherche NLP assisté par agents
 
-Projet : **cross-lingual confidence consistency and selective prediction**, benchmark
-dérivé de Belebele, 5 langues, 3 conditions. Cible : cycle ARR suivant celui de
-janvier 2027.
+**LINGUAFIDE** — cross-lingual confidence consistency and selective prediction.
+Benchmark **LINGUAFIDE-QA**, dérivé de Belebele sous CC BY-SA 4.0, 5 langues,
+3 conditions. Cible : cycle ARR suivant celui de janvier 2027 (dates non publiées ;
+« mi-mars 2027 » est une inférence).
 
 État : **données reconstruites et vérifiées, aucune installation, aucune expérience.**
-Nom du système non arrêté. Voir `PROJECT_STATUS.md`.
+Nom arrêté. Voir `PROJECT_STATUS.md`.
 
 ## Lire dans cet ordre
 
@@ -13,8 +14,9 @@ Nom du système non arrêté. Voir `PROJECT_STATUS.md`.
 2. `DECISIONS.md` — les décisions prises et leurs conséquences.
 3. `PREREGISTRATION.md` — le protocole, à geler avant les runs.
 4. `docs/00_compte_rendu.md` — analyse de l'archive d'origine.
-5. `docs/05_verification_nom.md` — pourquoi POLYLENS est rejeté, et les candidats.
-6. `docs/01` à `docs/04` — audit des solutions gratuites, architecture, plan
+5. `data/README.md` — licence CC BY-SA 4.0, attribution Belebele, modifications.
+6. `docs/05_verification_nom.md` — vérification du nom, limites.
+7. `docs/01` à `docs/04` — audit des solutions gratuites, architecture, plan
    d'installation, décisions.
 
 ## Arborescence
@@ -36,7 +38,7 @@ archive_events/   830 événements JSON de la session d'origine (ignoré par git
 
 ```bash
 python3 data/prepare_belebele.py 400
-python3 data/construct_clasp_qa.py
+python3 data/construct_linguafide_qa.py
 python3 data/validate_data.py
 python3 data/sample_annotation.py --per-language 40
 python3 -m pytest tests -q

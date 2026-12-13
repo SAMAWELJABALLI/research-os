@@ -1,21 +1,111 @@
-% Références hors ACL Anthology (ICML, NeurIPS, ICLR, arXiv).
+% Références hors ACL Anthology : ICML, NeurIPS, ICLR, TMLR, arXiv.
 %
-% Ce fichier a été perdu avec le sandbox de la session précédente. Les 43 entrées
-% de l'anthologie ACL sont régénérées automatiquement dans `_anthology_entries.bib`
-% par `scripts/build_bib.py`.
+% Chaque entrée porte sa source et la date de récupération. Aucune n'est saisie de
+% mémoire. Pour régénérer les 43 entrées ACL, voir scripts/build_bib.py.
 %
-% Les 7 clés ci-dessous restent à résoudre depuis la notice de l'éditeur (PMLR,
-% NeurIPS proceedings, OpenReview, arXiv). Aucun titre n'est écrit ici : une entrée
-% saisie de mémoire est exactement ce que la règle 3 de AGENTS.md interdit.
-%
-%   geifman2017selective
-%   guo2017calibration
-%   kadavath2022language
-%   kuhn2023semantic
-%   lin2022teaching
-%   wang2023selfconsistency
-%   xiong2024can
-%
-% Tant qu'elles manquent, `scripts/check_manuscript.py` échoue et les citations
-% sortent en [?] dans le PDF. C'est volontaire : un [?] visible vaut mieux qu'une
-% entrée plausible non vérifiée.
+% Récupérées le 2026-12-13 :
+%   guo2017calibration       PMLR v70, page de l'article (métadonnées citation_*)
+%   geifman2017selective     proceedings.neurips.cc, page de l'article
+%   kadavath2022language     DataCite, DOI 10.48550/arXiv.2207.05221
+%   kuhn2023semantic         OpenReview, champ _bibtex fourni par les auteurs
+%   lin2022teaching          OpenReview, champ _bibtex fourni par les auteurs
+%   wang2023selfconsistency  OpenReview, champ _bibtex fourni par les auteurs
+%   xiong2024can             OpenReview, champ _bibtex fourni par les auteurs
+
+@inproceedings{guo2017calibration,
+  title = {On Calibration of Modern Neural Networks},
+  author = {Guo, Chuan and Pleiss, Geoff and Sun, Yu and Weinberger, Kilian Q.},
+  booktitle = {Proceedings of the 34th International Conference on Machine Learning},
+  series = {Proceedings of Machine Learning Research},
+  volume = {70},
+  pages = {1321--1330},
+  year = {2017},
+  publisher = {PMLR},
+  url = {https://proceedings.mlr.press/v70/guo17a.html}
+}
+
+@inproceedings{geifman2017selective,
+  title = {Selective Classification for Deep Neural Networks},
+  author = {Geifman, Yonatan and El-Yaniv, Ran},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year = {2017},
+  url = {https://proceedings.neurips.cc/paper_files/paper/2017/hash/4a8423d5e91fda00bb7e46540e2b0cf1-Abstract.html}
+}
+
+@misc{kadavath2022language,
+  title = {Language Models (Mostly) Know What They Know},
+  author = {Kadavath, Saurav and
+  Conerly, Tom and
+  Askell, Amanda and
+  Henighan, Tom and
+  Drain, Dawn and
+  Perez, Ethan and
+  Schiefer, Nicholas and
+  Hatfield-Dodds, Zac and
+  DasSarma, Nova and
+  Tran-Johnson, Eli and
+  Johnston, Scott and
+  El-Showk, Sheer and
+  Jones, Andy and
+  Elhage, Nelson and
+  Hume, Tristan and
+  Chen, Anna and
+  Bai, Yuntao and
+  Bowman, Sam and
+  Fort, Stanislav and
+  Ganguli, Deep and
+  Hernandez, Danny and
+  Jacobson, Josh and
+  Kernion, Jackson and
+  Kravec, Shauna and
+  Lovitt, Liane and
+  Ndousse, Kamal and
+  Olsson, Catherine and
+  Ringer, Sam and
+  Amodei, Dario and
+  Brown, Tom and
+  Clark, Jack and
+  Joseph, Nicholas and
+  Mann, Ben and
+  McCandlish, Sam and
+  Olah, Chris and
+  Kaplan, Jared},
+  year = {2022},
+  publisher = {arXiv},
+  doi = {10.48550/arXiv.2207.05221},
+  url = {https://arxiv.org/abs/2207.05221},
+  note = {arXiv preprint, v4}
+}
+
+@inproceedings{kuhn2023semantic,
+  title = {Semantic Uncertainty: Linguistic Invariances for Uncertainty Estimation in Natural Language Generation},
+  author = {Lorenz Kuhn and Yarin Gal and Sebastian Farquhar},
+  booktitle = {The Eleventh International Conference on Learning Representations},
+  year = {2023},
+  url = {https://openreview.net/forum?id=VD-AYtP0dve}
+}
+
+@article{lin2022teaching,
+  title = {Teaching Models to Express Their Uncertainty in Words},
+  author = {Stephanie Lin and Jacob Hilton and Owain Evans},
+  journal = {Transactions on Machine Learning Research},
+  issn = {2835-8856},
+  year = {2022},
+  url = {https://openreview.net/forum?id=8s8K2UZGTZ}
+}
+
+@inproceedings{wang2023selfconsistency,
+  title = {Self-Consistency Improves Chain of Thought Reasoning in Language Models},
+  author = {Xuezhi Wang and Jason Wei and Dale Schuurmans and Quoc V Le and Ed H. Chi and Sharan Narang and Aakanksha Chowdhery and Denny Zhou},
+  booktitle = {The Eleventh International Conference on Learning Representations},
+  year = {2023},
+  url = {https://openreview.net/forum?id=1PL1NIMMrw}
+}
+
+@inproceedings{xiong2024can,
+  title = {Can {LLM}s Express Their Uncertainty? An Empirical Evaluation of Confidence Elicitation in {LLM}s},
+  author = {Miao Xiong and Zhiyuan Hu and Xinyang Lu and YIFEI LI and Jie Fu and Junxian He and Bryan Hooi},
+  booktitle = {The Twelfth International Conference on Learning Representations},
+  year = {2024},
+  url = {https://openreview.net/forum?id=gjeQKFxFpZ}
+}

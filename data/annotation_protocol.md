@@ -23,7 +23,7 @@ python3 data/sample_annotation.py --per-language 40 --seed 11
 ```
 
 L'échantillon est tiré après exclusion des 8 paires invalides
-(`data/metadata/clasp_qa_validation.json`).
+(`data/metadata/linguafide_qa_validation.json`).
 
 ## Annotateurs
 

@@ -1,7 +1,14 @@
 """Puissance de l'étude : plus petite différence de précision détectable.
 
-Test de McNemar exact (comparaison appariée de deux langues sur les mêmes items),
-approximation normale, alpha bilatéral, puissance 80 %.
+Test de McNemar pour deux langues évaluées sur les mêmes items. La puissance est
+calculée par l'approximation normale de Connor (1987) :
+
+    puissance = Phi( (delta*sqrt(n) - z_alpha*sqrt(pi)) / sqrt(pi - delta^2) )
+
+où `delta` est l'écart de précision, `n` le nombre d'items appariés et `pi` le taux
+de discordance (proportion d'items où les deux langues ne s'accordent pas). Le test
+exact n'a pas de forme fermée pour la puissance ; l'approximation est fiable pour
+n >= 100, ce qui est le cas ici.
 
 Usage : python3 scripts/power_analysis.py
 """
@@ -19,7 +26,7 @@ def phi(x: float) -> float:
 def power(delta: float, n: int, p_disc: float, z_alpha: float) -> float:
     """Puissance approximée du test de McNemar pour un écart `delta` de précision."""
     if delta <= 0:
-        return z_alpha and 0.0
+        return 0.0
     num = delta * math.sqrt(n) - z_alpha * math.sqrt(p_disc)
     den = math.sqrt(max(p_disc - delta ** 2, 1e-12))
     return phi(num / den)

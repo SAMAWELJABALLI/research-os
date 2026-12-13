@@ -41,9 +41,9 @@ for f in \
   PROJECT_STATUS.md \
   data/download.py \
   data/prepare_belebele.py \
-  data/construct_clasp_qa.py \
+  data/construct_linguafide_qa.py \
   data/validate_data.py \
-  data/CLASP_QA_DATASET_CARD.md \
+  data/LINGUAFIDE_QA_DATASET_CARD.md \
   src/inference/run.py \
   scripts/make_tables.py \
   scripts/make_figures.py \
