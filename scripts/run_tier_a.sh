@@ -34,6 +34,7 @@ run_model() {
             --model_id "$id" --model_short "$short" --task main \
             --n_items 400 --subset retained --langs "$lang" \
             --dtype float32 --backend transformers --device cpu --threads 4 \
+            --batch_size "${BATCH:-8}" \
             > "results/logs/run__${short}__${lang}.log" 2>&1
         code=$?
         dur=$(( $(date +%s) - start ))
