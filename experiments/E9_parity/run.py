@@ -39,6 +39,7 @@ sys.path.insert(0, ROOT)
 
 from src.inference.prompts import build_prompt  # noqa: E402
 from src.metrics.calibration import ece  # noqa: E402
+from src.metrics.precision import precision_report, summary_line  # noqa: E402
 
 ITEM_FILE = os.path.join(ROOT, "data", "processed", "belebele_parallel.jsonl")
 LANGS = ["eng_Latn", "fra_Latn", "arb_Arab", "spa_Latn", "hin_Deva"]
@@ -193,36 +194,10 @@ def health(run: dict, langs: list[str]) -> dict:
             "mass_out_of_range": len(out_of_mass)}
 
 
-def compare(run: dict, ref: dict, langs: list[str]) -> dict:
-    """How much the mode moves the metric *gaps* between languages."""
-    d = {}
-    for k in ("ece", "clcd"):
-        d[k] = {l: abs(run["m"][k][l] - ref["m"][k][l]) for l in langs}
-    d["pair_clcd"] = {p: abs(run["m"]["pair_clcd"][p] - ref["m"]["pair_clcd"][p])
-                      for p in ref["m"]["pair_clcd"]}
-    d["pair_ece_gap"] = {p: abs(run["m"]["pair_ece_gap"][p] - ref["m"]["pair_ece_gap"][p])
-                         for p in ref["m"]["pair_ece_gap"]}
-    d["worst_pair_ece"] = max(d["pair_ece_gap"].values())
-    d["worst_pair_clcd"] = max(d["pair_clcd"].values())
-    # Combien d'items changent de réponse : explique un écart de métrique, et
-    # distingue un effet de précision d'un item isolé.
-    d["argmax_flips"] = {l: sum(a != b for a, b in
-                                zip(run["m"]["pred"][l], ref["m"]["pred"][l]))
-                         for l in langs}
-    d["argmax_flips_total"] = sum(d["argmax_flips"].values())
-    return d
-
-
-def verdict(delta: dict) -> tuple[bool, str]:
-    ok = delta["worst_pair_ece"] < TOLERANCE and delta["worst_pair_clcd"] < TOLERANCE
-    return ok, (f"écart max de paire : ECE {delta['worst_pair_ece']:.4f}, "
-                f"CLCD {delta['worst_pair_clcd']:.4f} (seuil {TOLERANCE})")
-
-
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", default="Qwen/Qwen2.5-0.5B-Instruct")
-    ap.add_argument("--n_items", type=int, default=50)
+    ap.add_argument("--n_items", type=int, default=None)
     ap.add_argument("--langs", default=",".join(LANGS))
     ap.add_argument("--device", default="auto", choices=["auto", "mps", "cpu"])
     ap.add_argument("--engines", default="hf,mlx")
@@ -236,7 +211,8 @@ def main() -> None:
     args = ap.parse_args()
 
     if args.candidate:
-        args.modes, args.n_items = "fp32,fp16", 20
+        args.modes = "fp32,fp16"
+    args.n_items = args.n_items or (20 if args.candidate else 50)
     modes = [m for m in args.modes.split(",") if m]
     engines = args.engines.split(",")
     langs = args.langs.split(",")
@@ -272,7 +248,7 @@ def main() -> None:
                       f"  masse=[{h['mass_min']:.3f},{h['mass_max']:.3f}]"
                       f"  hors-plage={h['nan_or_out_of_range']}", flush=True)
 
-        deltas, verdicts = {}, {}
+        precision, verdicts = {}, {}
         for engine in engines:
             if "fp32" not in per_engine[engine]:
                 continue
@@ -280,20 +256,21 @@ def main() -> None:
             for mode in modes:
                 if mode == "fp32":
                     continue
-                d = compare(per_engine[engine][mode], ref, langs)
-                ok, why = verdict(d)
-                deltas[f"{engine}/{mode}"] = d
-                verdicts[f"{engine}/{mode}"] = {"adopted": ok, "reason": why}
-                print(f"  {engine}/{mode:12} vs fp32 : {why} -> "
-                      f"{'ADOPTÉ' if ok else 'REFUSÉ'}  "
-                      f"({d['argmax_flips_total']} réponse(s) changée(s) sur "
-                      f"{args.n_items * len(langs)})")
+                rep = precision_report(ref, per_engine[engine][mode], langs)
+                precision[f"{engine}/{mode}"] = rep
+                decidable = mode.startswith("fp16")
+                label = ("ADOPTÉ" if rep["adopted"] else "REFUSÉ") if decidable \
+                    else "descriptif"
+                verdicts[f"{engine}/{mode}"] = {
+                    "decides": decidable, "adopted": rep["adopted"] if decidable else None,
+                    "failures": rep["failures"]}
+                print(f"  {engine}/{mode:12} vs fp32 : {summary_line(rep)} -> {label}")
 
         report["models"][model_id] = {
             "runs": {f"{e}/{m}": {"info": r["info"], "metrics": r["m"],
                                   "health": r["health"]}
                      for e, d in per_engine.items() for m, r in d.items()},
-            "deltas": deltas, "verdicts": verdicts}
+            "precision": precision, "verdicts": verdicts}
 
         if args.show_items:
             for engine in engines:
@@ -312,6 +289,17 @@ def main() -> None:
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=1, default=float)
     print(f"\nécrit {os.path.relpath(args.out, ROOT)}")
+    if args.candidate:
+        for model_id, res in report["models"].items():
+            decided = [v for v in res["verdicts"].values() if v["decides"]]
+            ok = all(v["adopted"] for v in decided) and decided
+            print(f"\nCANDIDAT {model_id} : "
+                  f"{'ADMIS en fp16' if ok else 'REFUSÉ en fp16'}")
+            for name, v in res["verdicts"].items():
+                if v["decides"]:
+                    for f in v["failures"]:
+                        print(f"  échec {f['quantity']} {f['where']} : "
+                              f"{f['upper_abs']:.4f} >= {f['tol']}")
 
 
 if __name__ == "__main__":

@@ -340,3 +340,58 @@ conclusion principale.
 | 2026-12-13 | §6.3 ajouté : analyse de biais de sélection, précision en condition A sur les 171 retenus contre les 229 écartés, par langue, avec intervalles bootstrap et Holm | demande du porteur de projet : le filtrage peut retenir les items faciles. Contrôle de validité, pas un test d'hypothèse ; aucune correction des résultats principaux |
 | 2026-12-13 | §6.4 ajouté : rendement du pilote 26,1 % contre 42,7 %, **non expliqué et non investigué** | consigné comme observation à rapporter, pas comme déviation. Aucune action |
 | 2026-12-13 | §6.5 ajouté : moteur d'inférence par palier (MLX bf16 ≤ 4B, transformers bf16 pour les 8B), interdiction de résultat principal quantifié, étude de sensibilité 4 bits strictement secondaire, test de parité à 1e-2, budget mémoire de 12 Go mesuré dans le moteur | décision du porteur de projet : « ouverts, non quantifiés » était déjà au §4, le moteur ne l'était pas. Aucun run lancé à ce jour |
+| 2026-12-13 | **§12.1 : critère d'adoption de fp16, fixé avant tout run de décision.** fp16 est adopté si, en appariant item par item et par langue : \|Δconf\| moyen < 0,005 ; différentiel de biais entre toute paire de langues < 0,005 ; \|ΔBrier top-label\| < 0,002 par langue et par paire ; ≤ 2 % d'argmax changés. IC bootstrap à 95 % sur chaque quantité, adoption si les bornes supérieures respectent les seuils. L'ECE devient descriptif avec IC, en annexe de précision : on ne décide plus dessus | décision du porteur de projet, après la mesure du bruit bf16 (6,2 points sur les items incertains contre 0,9 pour fp16) et une simulation montrant que l'ECE à n=50 déplace de 0,027 au p90 sous une perturbation de 5e-3, toutes variantes de découpage. Le critère par ECE aurait rejeté fp16 pour une raison de granularité. **Aucun run lancé à ce jour ; §6.5 n'est pas encore amendé** |
+
+### 12.1 Critère d'adoption de fp16, fixé avant le run de décision
+
+Daté du 2026-12-13. Écrit et commité **avant** l'exécution de E9 sur 50 items ; le
+run de décision n'a pas eu lieu à cette date. §6.5 reste écrit avec bf16 : il ne
+sera amendé qu'après le run, si le critère ci-dessous est satisfait.
+
+**Pourquoi la précision est une question de protocole.** Les paliers mesurent des
+probabilités et la calibration est la quantité étudiée. Mesuré sur les mêmes items,
+Qwen2.5-0.5B-Instruct : bf16 s'écarte de fp32 de 6,2 points de probabilité sur les
+items où le modèle hésite (confiance 0,45–0,67) et de 0,5 point sur les items
+tranchés (confiance > 0,94). fp16 s'écarte de 0,9 point au maximum. L'erreur n'est
+pas uniforme : elle se concentre exactement là où l'ECE se calcule et où vivent les
+seuils d'abstention.
+
+**Pourquoi pas un critère sur l'ECE.** Simulation de 400 tirages sur 50 items, avec
+une perturbation gaussienne de 5e-3 sur les confiances — l'ordre de grandeur de
+l'effet fp16 — et des probabilités par ailleurs identiques :
+
+| Découpage | Écart d'ECE médian | p90 | max |
+|---|---|---|---|
+| 15 tranches égales | 0,0080 | 0,0267 | 0,0773 |
+| 15 tranches de masse égale | 0,0035 | 0,0364 | 0,0630 |
+| 10 tranches égales | 0,0054 | 0,0254 | 0,0566 |
+
+Avec une perturbation de 1e-6, l'écart reste à 0,0000 sur les 400 tirages :
+l'instabilité vient du franchissement des frontières de tranche, pas de
+l'implémentation, et aucun découpage ne la corrige. Sur dix paires de langues, le
+maximum dépasserait donc un seuil de 0,01 même pour une précision acceptable. Le
+Brier top-label, continu, reste à 0,00105 au p90 pour la même perturbation.
+
+**Le critère.** fp16 est adopté si, **pour les deux modèles et pour toutes les
+langues et paires de langues** :
+
+1. `|Δconf|` moyen, apparié item par item, **< 0,005** par langue ;
+2. différentiel de biais entre langues : `|biais_a − biais_b| < 0,005` pour toute
+   paire, avec `biais_l = moyenne_i(conf_fp16,l,i − conf_fp32,l,i)`. C'est la
+   quantité qui pourrait fabriquer un faux écart interlangue ;
+3. `|ΔBrier top-label| < 0,002` par langue, et `|Δ(écart de Brier entre a et b)|`
+   < 0,002 par paire ;
+4. argmax changés **≤ 2 %** des items.
+
+Chaque quantité est accompagnée d'un IC bootstrap à 95 %, rééchantillonné par item
+avec appariement (les mêmes items dans les deux précisions). **L'adoption exige que
+les bornes supérieures en valeur absolue respectent les seuils**, pas seulement
+l'estimation ponctuelle.
+
+**L'ECE reste rapportée**, avec IC bootstrap, dans une annexe de précision : niveau
+par langue, écart par paire, comparaison fp32 / fp16 / bf16. Elle ne décide de rien.
+
+**Contrôle préalable par modèle candidat** : 20 items, fp32 contre fp16, mêmes
+quantités. Un modèle dont les probabilités contiennent NaN ou infini, ou dont la
+masse des options sort de [0,9 ; 1,0], est refusé en fp16 sans attendre les
+métriques. Gemma est en observation : certaines variantes débordent la plage fp16.

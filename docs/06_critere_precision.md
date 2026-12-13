@@ -1,5 +1,12 @@
 # Critère de précision, écrit avant le run
 
+> **Document de travail, remplacé.** Le critère qui fait foi est
+> `PREREGISTRATION.md` §12.1, amendement daté du 2026-12-13. Ce qui suit garde la
+> trace du raisonnement : la section « Le critère » a été remplacée (l'ECE n'est
+> plus un critère de décision, elle devient descriptive), et la section « Risque
+> identifié » est ce qui a motivé le remplacement. Les sections sur le dispositif,
+> les métriques et le contrôle par modèle candidat restent valables.
+
 Date : 2026-12-13. Écrit **avant** l'exécution de E9 étendu, et commité pour que
 l'antériorité soit vérifiable dans l'historique Git.
 

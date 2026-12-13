@@ -16,9 +16,10 @@ répertoire de travail : aucune commande hors de ce dossier sans accord explicit
 - Mémoire de pointe lue dans le moteur, budget 12 Go sur 16. Marge négative : on
   change de modèle, pas de budget.
 - Précision : bf16 s'écarte de fp32 de 6 points sur les items incertains, fp16 de 1.
-  Le critère d'adoption de fp16 est écrit dans `docs/06_critere_precision.md` et se
-  mesure avec `experiments/E9_parity/run.py`. Un modèle candidat passe le contrôle
-  fp16 contre fp32 sur 20 items avant d'entrer dans l'étude (`--candidate`).
+  Le critère d'adoption fait foi au §12.1 du pré-enregistrement, et se mesure avec
+  `experiments/E9_parity/run.py` (`src/metrics/precision.py`). L'ECE ne décide plus
+  rien : à n=50 elle bouge de 0,027 au p90 sous une perturbation de 5e-3. Un modèle
+  candidat passe `--candidate` (20 items, fp32 contre fp16) avant d'entrer.
 - Le runner s'arrête si les probabilités sont non finies ou si la masse des options
   s'effondre (`check_scores`), et écrit `results/logs/guard__*.json`.
 
