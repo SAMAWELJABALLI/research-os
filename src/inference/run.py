@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import platform
+import resource
 import sys
 import time
 
@@ -27,6 +28,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 
 from src.inference.batch import make_batches, score_batch  # noqa: E402
+from src.metrics.loader import selection_sets
 from src.inference.prompts import (ABSTAIN_OPTION, build_prompt,  # noqa: E402
                                    build_verbalized_messages)
 from src.inference.scoring import (extract_verbalized, score_option_texts,  # noqa: E402
@@ -35,10 +37,19 @@ from src.inference.scoring import (extract_verbalized, score_option_texts,  # no
 LANGS = ["eng_Latn", "fra_Latn", "arb_Arab", "spa_Latn", "hin_Deva"]
 
 
-def load_records(task: str, n_items: int, langs: list[str]) -> list[dict]:
+def load_records(task: str, n_items: int, langs: list[str],
+                 subset: str = "all") -> list[dict]:
+    if task == "pilot":
+        path = os.path.join(ROOT, "data", "pilot", "pilot.jsonl")
+        recs = [json.loads(line) for line in open(path, encoding="utf-8")]
+        return [r for r in recs if r["language"] in langs and r["condition"] == "A"]
+
     if task in ("main", "textscore"):
         path = os.path.join(ROOT, "data", "processed", "belebele_parallel.jsonl")
         items = [json.loads(line) for line in open(path, encoding="utf-8")][:n_items]
+        if subset != "all":
+            keep = selection_sets()[subset]
+            items = [it for it in items if it["item_id"] in keep]
         out = []
         for it in items:
             for lang in langs:
@@ -74,9 +85,11 @@ def main() -> None:
     ap.add_argument("--model_id", required=True)
     ap.add_argument("--model_short", required=True)
     ap.add_argument("--task", default="main",
-                    choices=["main", "evidence", "textscore", "verbalized"])
+                    choices=["main", "evidence", "textscore", "verbalized", "pilot"])
     ap.add_argument("--n_items", type=int, default=250)
     ap.add_argument("--langs", default=",".join(LANGS))
+    ap.add_argument("--subset", default="all", choices=["all", "retained", "excluded"],
+                    help="tâche main : tous les items, les 171 retenus ou les 229 écartés")
     ap.add_argument("--batch_size", type=int, default=8)
     ap.add_argument("--max_new_tokens", type=int, default=40)
     ap.add_argument("--threads", type=int, default=4)
@@ -96,7 +109,7 @@ def main() -> None:
             except json.JSONDecodeError:
                 continue
 
-    records = load_records(args.task, args.n_items, langs)
+    records = load_records(args.task, args.n_items, langs, args.subset)
     todo = [r for r in records if (r["item_id"], r["language"], r["condition"]) not in done]
     print(f"[{args.model_short}/{args.task}] total={len(records)} done={len(done)} "
           f"todo={len(todo)}", flush=True)
@@ -124,7 +137,7 @@ def main() -> None:
     t_start = time.time()
     n_done = 0
     with open(out_path, "a", encoding="utf-8") as f:
-        if args.task in ("main", "evidence"):
+        if args.task in ("main", "evidence", "pilot"):
             batches = make_batches(todo, tokenizer, args.batch_size)
             for bi, batch in enumerate(batches):
                 prompts = [r["prompt"] for r in batch]
@@ -193,8 +206,21 @@ def main() -> None:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
                 f.flush()
                 n_done += 1
+    elapsed = time.time() - t_start
+    # ru_maxrss est en octets sous macOS et en kilo-octets sous Linux.
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    peak_gb = rss / 1e9 if sys.platform == "darwin" else rss / 1e6
+    timing = {"model_short": args.model_short, "task": args.task, "n_rows": n_done,
+              "seconds": round(elapsed, 1),
+              "seconds_per_item": round(elapsed / max(1, n_done), 3),
+              "peak_memory_gb": round(peak_gb, 2), "batch_size": args.batch_size,
+              "threads": args.threads}
+    with open(os.path.join(ROOT, "results", "logs",
+                           f"timing__{args.task}__{args.model_short}.json"), "w") as f:
+        json.dump(timing, f, indent=2)
     print(f"[{args.model_short}/{args.task}] finished {n_done} rows in "
-          f"{(time.time()-t_start)/60:.1f}m -> {out_path}", flush=True)
+          f"{elapsed/60:.1f}m ({timing['seconds_per_item']}s/item, "
+          f"{timing['peak_memory_gb']}GB peak) -> {out_path}", flush=True)
 
 
 if __name__ == "__main__":

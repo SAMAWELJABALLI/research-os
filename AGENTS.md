@@ -72,6 +72,8 @@ python3 scripts/power_analysis.py          # différences détectables
 python3 scripts/check_manuscript.py        # refs, citations, placeholders
 python3 data/prepare_belebele.py --pilot   # 88 passages hors échantillon
 python3 data/construct_linguafide_qa.py --source data/processed/belebele_pilot.jsonl --out-dir data/pilot
+python3 data/build_selection_audit.py      # étiquettes retenu/écarté pour E7
+python3 experiments/E7_selection_bias/run.py
 bash scripts/anonymize.sh                  # archive de soumission anonymisée
 python3 scripts/build_bib.py --anthology /tmp/anthology.bib  # 43 entrées ACL
 ```

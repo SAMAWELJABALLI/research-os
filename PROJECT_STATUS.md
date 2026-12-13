@@ -23,7 +23,8 @@ Le projet est prêt à entrer en P1 (installation) sur la machine du porteur de 
 | Bibliographie | 43 entrées ACL extraites de l'anthologie + 7 hors ACL vérifiées | `paper/references.bib` |
 | Licence des données | CC BY-SA 4.0, attribution et modifications | `data/README.md` |
 | Pré-enregistrement | gelé, seuils figés, puissance détaillée, pilote exclu | `PREREGISTRATION.sha256` |
-| Pilote | 23 items valides tirés hors benchmark ; **décision en attente** | `data/pilot/` |
+| Pilote | 23 items hors benchmark, option A : pipeline, coût, contrôle de π̂ | `data/pilot/` |
+| Biais de sélection | analyse prévue (E7), 171 vs 229, étiquettes prêtes | `data/selection_bias/` |
 | Identité | Samawel Jaballi, Université de Bordeaux, LaBRI | `CITATION.cff` |
 | Licence | code MIT, données CC BY-SA 4.0 | `LICENSE`, `data/README.md` |
 | Soumission anonyme | script prêt et testé | `scripts/anonymize.sh` |

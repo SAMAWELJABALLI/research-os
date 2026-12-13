@@ -128,7 +128,7 @@ mesure sur la corrélation intra-passage ; §6.2 (pilote) est **suspendu** en at
 de décision. Empreinte courante : `PREREGISTRATION.sha256`. Aucun résultat de modèle
 n'existait au moment des amendements.
 
-## 2026-12-13 — Pilote : 23 items, décision en attente
+## 2026-12-13 — Pilote : option A retenue
 
 Le porteur de projet refuse que le pilote soit tiré dans les 171 items. Tiré dans
 les 88 passages FLORES inutilisés, avec la même construction et les mêmes filtres :
@@ -139,14 +139,29 @@ les 88 passages FLORES inutilisés, avec la même construction et les mêmes fil
 | éligibles | 296 (74,0 %) | 57 (64,8 %) |
 | valides | 171 (42,7 %) | **23 (26,1 %)** |
 
-23 < 50 : le seuil n'est pas atteint, **aucune décision n'a été prise**. Trois
-options chiffrées sont en §6.2 du protocole (A : pilote de 23, principale 171 ;
-B : pilote de 50 pris dans les 171, principale 121 ; C : pas de pilote).
+**Décision : option A.** Le pilote de 23 items a trois usages — valider le pipeline
+de bout en bout, mesurer secondes par item et mémoire, contrôler que π̂ ∈ [0,10 ;
+0,40]. Il ne sert **pas** à redimensionner l'étude : π n'est pas réestimé pour
+recalculer n, et l'analyse principale reste sur les 171 items (plus petit écart
+détectable 9,5 points à π = 20 %). Si π̂ sort de la plage, le tableau du §6.1 est
+étendu, α et la puissance visée ne bougent pas.
 
-Le loader n'exclut aucun item tant que la décision n'est pas prise : lancer une
-analyse sur une base provisoire produirait des chiffres non reproductibles. Les
-23 items sont dans `data/pilot/`, disjoints des 171, et un test verrouille la
-disjonction.
+L'écart de rendement (26,1 % contre 42,7 %) n'est **pas** investigué : consigné en
+§6.4 du protocole comme observation à rapporter.
+
+## 2026-12-13 — Biais de sélection du filtrage (E7)
+
+Le filtrage écarte 229 items sur 400 (104 non éligibles, 125 dont la transformation
+échoue). S'il retient les items faciles, tous les chiffres sont conditionnels.
+
+Ajouté au protocole (§6.3) et implémenté : précision en condition A sur les 171
+retenus contre les 229 écartés, par langue, bootstrap par passage dans chaque groupe,
+différence par bootstrap à deux échantillons indépendants, Holm sur 5 langues.
+Contrôle de validité, pas un test d'hypothèse : on rapporte, on ne réajuste pas.
+
+Coût assumé : 1 145 inférences supplémentaires (229 × 5), ou un run `main` sur 400
+items au lieu de 171. `--subset retained|excluded|all` permet de ne payer que ce
+qu'on utilise. Étiquettes : `data/selection_bias/selection_audit.jsonl`.
 
 ## 2026-12-13 — Regroupement par passage : vérifié
 

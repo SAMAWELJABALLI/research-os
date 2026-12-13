@@ -27,7 +27,7 @@ Nom arrêté. Voir `PROJECT_STATUS.md`.
 ```
 paper/            manuscrit LaTeX (ACL), sections vides de résultats
 src/              bibliothèques : inférence, métriques, prédiction sélective, stats
-experiments/      E1–E6, un script par expérience
+experiments/      E0 pilote, E1–E6, E7 biais de sélection
 data/             acquisition, construction, validation, interface d'annotation
 tests/            12 tests, dont l'invariance de la proposition
 scripts/          audit machine, veille ARR, figures, tables, puissance, anonymisation

@@ -184,3 +184,18 @@ def test_pilot_disjoint_from_benchmark():
     pilot = {json.loads(l)["link"] for l in open(pilot_path, encoding="utf-8")}
     bench = {json.loads(l)["link"] for l in open(bench_path, encoding="utf-8")}
     assert pilot and not (pilot & bench)
+
+
+def test_two_sample_bootstrap_detects_separation():
+    """Groupes indépendants : la différence doit être estimée sans biais et
+    l'intervalle doit exclure zéro quand la séparation est nette."""
+    import numpy as np
+
+    from src.statistics.inference import two_sample_bootstrap_ci
+
+    rng = np.random.default_rng(0)
+    a = rng.binomial(1, 0.85, 200).astype(float)
+    b = rng.binomial(1, 0.45, 200).astype(float)
+    r = two_sample_bootstrap_ci(a, b, n_boot=2000, seed=1)
+    assert abs(r["estimate"] - (a.mean() - b.mean())) < 1e-9
+    assert r["ci_low"] > 0 and r["p_two_sided"] < 0.01

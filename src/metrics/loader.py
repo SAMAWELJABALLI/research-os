@@ -23,6 +23,23 @@ LANG_NAME = {"eng_Latn": "English", "fra_Latn": "French", "arb_Arab": "Arabic",
              "spa_Latn": "Spanish", "hin_Deva": "Hindi"}
 
 
+def selection_sets() -> dict[str, set[str]]:
+    """Item ids retenus et écartés par le filtrage de construction (E7).
+
+    Le filtrage peut retenir les items faciles ; E7 compare la précision en
+    condition A entre les deux groupes. Le fichier est produit par
+    data/build_selection_audit.py.
+    """
+    path = os.path.join(ROOT, "data", "selection_bias", "selection_audit.jsonl")
+    out: dict[str, set[str]] = {"retained": set(), "excluded": set()}
+    if not os.path.exists(path):
+        return out
+    for line in open(path, encoding="utf-8"):
+        r = json.loads(line)
+        out["retained" if r["retained"] else "excluded"].add(r["item_id"])
+    return out
+
+
 def _links() -> dict[str, str]:
     """item_id -> passage link, read from the benchmark.
 
@@ -41,6 +58,9 @@ def _links() -> dict[str, str]:
 
 
 def available_models(task: str = "main") -> list[str]:
+    """Modèles présents dans results/raw pour cette tâche (liste vide si rien)."""
+    if not os.path.isdir(RAW):
+        return []
     out = []
     for f in sorted(os.listdir(RAW)):
         if f.startswith(task + "__") and f.endswith(".jsonl"):
@@ -52,10 +72,10 @@ def _read(path: str) -> list[dict]:
     return [json.loads(line) for line in open(path, encoding="utf-8") if line.strip()]
 
 
-def load_main(model: str, langs: list[str] | None = None) -> dict:
-    """Return aligned per-language arrays for the 4-option main task."""
+def load_main(model: str, langs: list[str] | None = None, task: str = "main") -> dict:
+    """Return aligned per-language arrays for the 4-option main (or pilot) task."""
     langs = langs or LANGS
-    rows = _read(os.path.join(RAW, f"main__{model}.jsonl"))
+    rows = _read(os.path.join(RAW, f"{task}__{model}.jsonl"))
     by_lang: dict[str, dict[str, dict]] = {l: {} for l in langs}
     for r in rows:
         if r["language"] in by_lang:

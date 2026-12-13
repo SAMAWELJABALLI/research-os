@@ -64,6 +64,7 @@ processed/belebele_parallel.jsonl  alignement des 5 variantes, 900 clés
 linguafide_qa/linguafide_qa.jsonl  le benchmark, 2 565 enregistrements
 linguafide_qa/linguafide_qa_stats.json
 pilot/pilot.jsonl                  pilote hors benchmark, 23 items, 345 enregistrements
+selection_bias/selection_audit.jsonl  les 400 items étiquetés retenu / écarté (E7)
 pilot/pilot_stats.json
 processed/belebele_pilot.jsonl     les 88 passages que l'échantillon n'utilise pas
 metadata/belebele_alignment_report.json

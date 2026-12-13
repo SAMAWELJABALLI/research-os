@@ -166,35 +166,63 @@ option B du §6.2, non tranchée). Les écarts plus fins seront rapportés avec 
 intervalle et **ne seront pas interprétés comme des absences d'effet**. C'est un
 argument explicite en faveur du palier B.
 
-### 6.2 Pilote d'estimation de π — **en attente de décision**
+### 6.2 Pilote : 23 items hors benchmark, trois usages
 
-Le pilote doit être tiré **hors des 171 items**, pour que le taux de discordance qui
-dimensionne l'étude ne soit pas estimé sur les données qui la testent.
+**Décision du porteur de projet, 2026-12-13 : option A.**
 
-Belebele compte 488 passages ; l'échantillon en utilise 400, donc **88 passages
-n'ont jamais servi**. Le pilote y est tiré, un item par passage, avec exactement la
-même construction et les mêmes filtres que le benchmark. Mesure faite le
-2026-12-13 :
+Le pilote est tiré dans les 88 passages FLORES que l'échantillon principal n'utilise
+pas, un item par passage, avec la même construction et les mêmes filtres que le
+benchmark : 88 items, 57 éligibles, **23 valides**. Il ne partage aucun passage avec
+les 171 items (`test_pilot_disjoint_from_benchmark`).
 
-| Étape | Benchmark | Pilote |
-|---|---|---|
-| passages disponibles | 400 | 88 |
-| items tirés | 400 | 88 |
-| éligibles (réponse localisable en anglais) | 296 (74,0 %) | 57 (64,8 %) |
-| valides après filtrage complet | 171 (42,7 %) | **23 (26,1 %)** |
+**Ce que le pilote sert à faire**
 
-**23 items, pas 50.** Le seuil de 50 n'est pas atteint, et la décision n'est pas
-prise : elle appartient au porteur de projet. Options chiffrées :
+1. valider le pipeline de bout en bout (construction, inférence, scoring, analyse)
+   sur des données réelles, avant le run principal ;
+2. mesurer les secondes par item et la mémoire de pointe, qui dimensionnent la durée
+   du palier A ;
+3. contrôler que π̂ tombe dans l'intervalle 0,10–0,40.
 
-| Option | Pilote | Analyse principale | Conséquence |
-|---|---|---|---|
-| A | 23 items | **171 items** | π estimé sur 23 items, intervalle large (de ±0,06 à ±0,18 selon la corrélation intra-item, ordre de grandeur ±0,10) ; le tableau de puissance reste celui de n = 171 |
-| B | 50 items pris dans les 171 | 121 items | π mieux estimé, mais 29 % du benchmark consommé : le plus petit écart détectable passe de 9,5 à 11,3 points |
-| C | aucun pilote | 171 items | π reste une hypothèse assumée (0,10–0,40), ce qu'il était déjà ; aucune donnée consommée |
+**Ce que le pilote ne sert pas à faire : redimensionner l'étude.** π n'est pas
+réestimé pour recalculer n, et le tableau du §6.1 n'est pas modifié. Si π̂ sort de
+0,10–0,40, le tableau est **étendu** — lignes supplémentaires — sans toucher à α, à
+la puissance visée, ni aux hypothèses.
 
-Aucun run n'a eu lieu : rien n'est perdu à attendre. En attendant la décision, le
-loader n'exclut aucun item et `data/pilot/` contient les 23 items, disjoints des 171
-(vérifié par `test_pilot_disjoint_from_benchmark`).
+Conséquence : l'analyse principale porte sur les **171 items**, et le plus petit
+écart détectable reste **9,5 points** à π = 20 % (tableau §6.1). Le pilote n'entre
+dans aucune analyse primaire.
+
+### 6.3 Biais de sélection du filtrage
+
+Le filtrage de construction écarte 229 des 400 items : 104 dont la réponse n'est pas
+localisable dans le passage anglais, 125 dont la transformation échoue dans au moins
+une langue. **S'il retient les items faciles, tous les chiffres du papier sont
+conditionnels à ce filtre**, et un relecteur le demandera.
+
+| Élément | Valeur |
+|---|---|
+| Groupes | 171 retenus contre 229 écartés |
+| Mesure | précision en condition A (passage original, 4 options), par langue |
+| Intervalle dans chaque groupe | bootstrap par passage, 5 000 rééchantillonnages, IC 95 % |
+| Différence | bootstrap à deux échantillons indépendants — les groupes ne partagent aucun item, donc pas d'appariement —, IC 95 % |
+| Multiplicité | Holm sur les 5 langues |
+| Règle de rapport | si l'IC de la différence exclut zéro dans au moins une langue, l'article l'écrit et précise que H1–H5 sont conditionnelles au filtre |
+| Coût | 229 items × 5 langues = 1 145 inférences supplémentaires, ou un run `main` unique sur les 400 items (2 000 inférences au lieu de 855) |
+| Ce qui n'est pas fait | aucune correction des résultats principaux. On rapporte, on ne réajuste pas |
+
+C'est un contrôle de validité externe, pas un test des hypothèses. Il est rapporté
+même — surtout — s'il est nul. Code : `experiments/E7_selection_bias/run.py`,
+étiquettes dans `data/selection_bias/selection_audit.jsonl`.
+
+### 6.4 Observation non expliquée : rendement du pilote
+
+Le pilote rend 26,1 % d'items valides (23/88) contre 42,7 % pour l'échantillon
+principal (171/400). L'écart n'est pas expliqué à ce stade et n'a pas été
+investigué : il est consigné ici pour être rapporté dans l'article, et parce qu'il
+pourrait signaler que les passages restants sont systématiquement plus difficiles.
+Si c'était le cas, π̂ mesuré sur le pilote serait un majorant prudent pour le
+benchmark — ce qui va dans le sens d'un tableau de puissance conservateur, jamais
+d'un tableau optimiste.
 
 ## 7. Règles de décision
 
@@ -274,5 +302,8 @@ conclusion principale.
 
 | Date | Amendement | Raison |
 |---|---|---|
-| 2026-12-13 | §6.2 ajouté puis **suspendu** : le pilote devait être tiré dans les 171 items ; le porteur de projet exige qu'il soit tiré hors du benchmark. Tiré dans les 88 passages inutilisés, il ne donne que 23 items valides au lieu de 50. Décision en attente, aucun run lancé | demande du porteur de projet. Le loader n'exclut rien tant que la décision n'est pas prise : aucune analyse ne peut être lancée sur une base provisoire |
 | 2026-12-13 | §6.1 : la justification « un seul item par passage » passe du statut d'hypothèse à celui de fait mesuré (400/400 et 171/171), et le bootstrap est rééchantillonné par passage | vérification demandée par le porteur de projet. Aucun changement de méthode : le code faisait déjà un item par passage, et la correction rend l'intervalle valide même si cela changeait |
+| 2026-12-13 | §6.2 ajouté puis suspendu : le pilote devait être tiré dans les 171 items ; le porteur de projet exige qu'il soit tiré hors du benchmark. Tiré dans les 88 passages inutilisés, il ne donne que 23 items valides au lieu de 50. Décision en attente, aucun run lancé | demande du porteur de projet. Aucun run n'a eu lieu pendant la suspension |
+| 2026-12-13 | §6.2 réécrit : **option A retenue**. Pilote de 23 items hors benchmark, servant à valider le pipeline, à mesurer le coût par item et à contrôler π̂ ∈ [0,10 ; 0,40] — jamais à redimensionner l'étude. Analyse principale sur 171 items | décision du porteur de projet. Si π̂ sort de la plage, le tableau du §6.1 est étendu, α et la puissance visée ne bougent pas |
+| 2026-12-13 | §6.3 ajouté : analyse de biais de sélection, précision en condition A sur les 171 retenus contre les 229 écartés, par langue, avec intervalles bootstrap et Holm | demande du porteur de projet : le filtrage peut retenir les items faciles. Contrôle de validité, pas un test d'hypothèse ; aucune correction des résultats principaux |
+| 2026-12-13 | §6.4 ajouté : rendement du pilote 26,1 % contre 42,7 %, **non expliqué et non investigué** | consigné comme observation à rapporter, pas comme déviation. Aucune action |

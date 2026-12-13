@@ -66,6 +66,39 @@ def cluster_bootstrap_ci(values: np.ndarray, clusters: np.ndarray, n_boot: int =
             "ci_high": float(np.percentile(boots, 97.5))}
 
 
+def two_sample_bootstrap_ci(a: np.ndarray, b: np.ndarray, n_boot: int = 5000, seed: int = 0,
+                            statistic=None, clusters_a: np.ndarray | None = None,
+                            clusters_b: np.ndarray | None = None) -> dict:
+    """CI for statistic(a) - statistic(b) when the two groups are independent.
+
+    Used when the groups do not share items (for instance retained versus excluded
+    items in the construction filter), so no pairing is available.
+    """
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    stat = statistic or np.mean
+    rng = np.random.default_rng(seed)
+
+    def draws(values, clusters):
+        n = len(values)
+        if clusters is None:
+            return [values[rng.integers(0, n, n)] for _ in range(n_boot)]
+        clusters = np.asarray(clusters)
+        uniq = np.unique(clusters)
+        idx_by_cluster = {c: np.where(clusters == c)[0] for c in uniq}
+        return [values[np.concatenate([idx_by_cluster[c] for c in
+                                       rng.choice(uniq, len(uniq), replace=True)])]
+                for _ in range(n_boot)]
+
+    da, db = draws(a, clusters_a), draws(b, clusters_b)
+    diffs = np.array([stat(x) - stat(y) for x, y in zip(da, db)])
+    return {
+        "estimate": float(stat(a) - stat(b)),
+        "ci_low": float(np.percentile(diffs, 2.5)),
+        "ci_high": float(np.percentile(diffs, 97.5)),
+        "p_two_sided": float(2 * min((diffs <= 0).mean(), (diffs >= 0).mean())),
+    }
+
+
 def mcnemar(correct_a: np.ndarray, correct_b: np.ndarray) -> dict:
     """Exact McNemar test on paired binary correctness."""
     from scipy.stats import binomtest
