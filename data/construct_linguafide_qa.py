@@ -88,10 +88,11 @@ def leakage(gold: str, sentences: list[str]) -> float:
     return best_sentence_support(gold, sentences)
 
 
-def main() -> None:
-    src = os.path.join(ROOT, "data", "processed", "belebele_parallel.jsonl")
+def main(source: str | None = None, out_dir: str | None = None) -> None:
+    """Construit le benchmark (par défaut) ou le pilote (--source/--out-dir)."""
+    src = source or os.path.join(ROOT, "data", "processed", "belebele_parallel.jsonl")
     items = [json.loads(line) for line in open(src, encoding="utf-8")]
-    out_dir = os.path.join(ROOT, "data", "linguafide_qa")
+    out_dir = out_dir or os.path.join(ROOT, "data", "linguafide_qa")
     os.makedirs(out_dir, exist_ok=True)
 
     # Pool of donor sentences for condition C, per language, from other passages.
@@ -186,7 +187,7 @@ def main() -> None:
             records.append({**base, "condition": "C", "passage": " ".join(c_sents),
                             "transformation": "neutral_substitution"})
 
-    out = os.path.join(out_dir, "linguafide_qa.jsonl")
+    out = os.path.join(out_dir, os.path.basename(out_dir) + ".jsonl")
     with open(out, "w", encoding="utf-8") as f:
         for r in records:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
@@ -205,10 +206,18 @@ def main() -> None:
         "mapping_kinds": dict(map_kind),
         "conditions": ["A", "B", "C"],
     }
-    with open(os.path.join(out_dir, "linguafide_qa_stats.json"), "w") as f:
+    with open(os.path.join(out_dir, os.path.basename(out_dir) + "_stats.json"), "w") as f:
         json.dump(summary, f, indent=2)
     print(json.dumps(summary, indent=2))
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--source", default=None,
+                    help="JSONL aligné à construire (défaut : l'échantillon principal)")
+    ap.add_argument("--out-dir", default=None,
+                    help="répertoire de sortie (défaut : data/linguafide_qa)")
+    a = ap.parse_args()
+    sys.exit(main(source=a.source, out_dir=a.out_dir))

@@ -1,12 +1,10 @@
 # Métadonnées de citation du dépôt et du jeu de données.
 #
-# À COMPLÉTER : remplacer NOM et PRÉNOM ci-dessous. C'est la seule source de
-# l'identité de l'auteur dans le dépôt ; data/README.md, data/DATASET_CARD.md et
-# scripts/anonymize.sh la lisent ici (ou la répètent à l'identique).
-# Tant que NOM vaut littéralement "NOM", scripts/anonymize.sh refuse de produire
-# une archive de soumission.
+# C'est la seule source de l'identité de l'auteur dans le dépôt ;
+# data/README.md et data/DATASET_CARD.md la répètent à l'identique, comme CC BY-SA
+# l'exige, et scripts/anonymize.sh vérifie que les trois concordent.
 cff-version: 1.2.0
-message: "Si vous utilisez LINGUAFIDE-QA, citez ce dépôt et Belebele (Bandarkar et al., 2024)."
+message: "Si vous utilisez LINGUAFIDE-QA, citez ce dépôt et Belebele (Bandarkar et al., 2024). Code sous MIT, données sous CC BY-SA 4.0."
 title: "LINGUAFIDE-QA: a controlled evidence-sufficiency extension of Belebele"
 abstract: >-
   Jeu dérivé de Belebele pour tester si les grands modèles multilingues
@@ -14,9 +12,11 @@ abstract: >-
   Cinq langues, trois conditions, conception entièrement appariée.
 type: dataset
 authors:
-  - family-names: "NOM"
-    given-names: "PRÉNOM"
+  - family-names: "Jaballi"
+    given-names: "Samawel"
     affiliation: "Université de Bordeaux, LaBRI (CNRS UMR 5800)"
+# CFF 1.2.0 n'accepte qu'une licence par fichier. Celle-ci décrit le jeu de
+# données, qui est l'objet cité. Le code du dépôt est sous MIT (voir LICENSE).
 license: CC-BY-SA-4.0
 version: 0.1.0
 date-released: "2026-12-13"

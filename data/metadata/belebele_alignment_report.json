@@ -30,6 +30,7 @@
   "sampling": {
     "n_items": 400,
     "seed": 20270104,
+    "mode": "sample",
     "strategy": "one item per FLORES passage, random"
   },
   "sha256": {

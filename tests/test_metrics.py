@@ -175,18 +175,12 @@ def test_cluster_bootstrap_widens_ci():
     assert (clus["ci_high"] - clus["ci_low"]) > (item["ci_high"] - item["ci_low"])
 
 
-def test_pilot_split_disjoint():
-    """Le pilote qui estime pi doit être disjoint de l'analyse principale."""
-    import json
-
-    from src.metrics import loader
-
-    if not os.path.exists(loader.PILOT_SPLIT):
+def test_pilot_disjoint_from_benchmark():
+    """Le pilote qui estime pi est tiré hors des 171 items : aucun passage commun."""
+    pilot_path = os.path.join(ROOT, "data", "pilot", "pilot.jsonl")
+    bench_path = os.path.join(ROOT, "data", "linguafide_qa", "linguafide_qa.jsonl")
+    if not (os.path.exists(pilot_path) and os.path.exists(bench_path)):
         return
-    with open(loader.PILOT_SPLIT, encoding="utf-8") as f:
-        d = json.load(f)
-    pilot, main = set(d["pilot_item_ids"]), set(d["main_item_ids"])
-    assert not (pilot & main)
-    assert d["n_main"] == len(main) and d["n_pilot"] == len(pilot)
-    if not loader.INCLUDE_PILOT:
-        assert loader.main_item_ids() == main
+    pilot = {json.loads(l)["link"] for l in open(pilot_path, encoding="utf-8")}
+    bench = {json.loads(l)["link"] for l in open(bench_path, encoding="utf-8")}
+    assert pilot and not (pilot & bench)

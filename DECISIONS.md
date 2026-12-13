@@ -123,11 +123,30 @@ seuils (κ ≥ 0,60 ; fuite ≤ 0,25 ; couverture appariée 0,80), hypothèses d
 Empreinte : `PREREGISTRATION.sha256`. Toute modification ultérieure va dans §12 du
 protocole et ici, jamais en réécrivant le texte gelé.
 
-**Amendé le même jour, avant tout run** (§12) : ajout du §6.2 (pilote de 50 items
-pour estimer π, exclu des analyses primaires, analyse principale à n = 121) et
-passage du §6.1 de l'hypothèse à la mesure sur la corrélation intra-passage.
-Nouvelle empreinte : `de00355c…`. Aucun résultat de modèle n'existait au moment de
-l'amendement.
+**Amendé le même jour, avant tout run** (§12) : §6.1 passe de l'hypothèse à la
+mesure sur la corrélation intra-passage ; §6.2 (pilote) est **suspendu** en attente
+de décision. Empreinte courante : `PREREGISTRATION.sha256`. Aucun résultat de modèle
+n'existait au moment des amendements.
+
+## 2026-12-13 — Pilote : 23 items, décision en attente
+
+Le porteur de projet refuse que le pilote soit tiré dans les 171 items. Tiré dans
+les 88 passages FLORES inutilisés, avec la même construction et les mêmes filtres :
+
+| Étape | Benchmark | Pilote |
+|---|---|---|
+| passages | 400 | 88 |
+| éligibles | 296 (74,0 %) | 57 (64,8 %) |
+| valides | 171 (42,7 %) | **23 (26,1 %)** |
+
+23 < 50 : le seuil n'est pas atteint, **aucune décision n'a été prise**. Trois
+options chiffrées sont en §6.2 du protocole (A : pilote de 23, principale 171 ;
+B : pilote de 50 pris dans les 171, principale 121 ; C : pas de pilote).
+
+Le loader n'exclut aucun item tant que la décision n'est pas prise : lancer une
+analyse sur une base provisoire produirait des chiffres non reproductibles. Les
+23 items sont dans `data/pilot/`, disjoints des 171, et un test verrouille la
+disjonction.
 
 ## 2026-12-13 — Regroupement par passage : vérifié
 

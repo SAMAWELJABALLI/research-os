@@ -13,11 +13,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RAW = os.path.join(ROOT, "results", "raw")
 BENCH = os.path.join(ROOT, "data", "linguafide_qa", "linguafide_qa.jsonl")
-PILOT_SPLIT = os.path.join(ROOT, "data", "metadata", "pilot_split.json")
-# Le pilote sert à estimer le taux de discordance pi. Il est exclu des analyses
-# primaires (pré-enregistrement §6.2). BENCH_INCLUDE_PILOT=1 le réintègre, ce qui ne
-# doit servir qu'à l'analyse du pilote lui-même.
-INCLUDE_PILOT = os.environ.get("BENCH_INCLUDE_PILOT") == "1"
+
 LANGS = ["eng_Latn", "fra_Latn", "arb_Arab", "spa_Latn", "hin_Deva"]
 # Language-subset ablation without editing code, e.g.
 #   BENCH_LANGS=eng_Latn,fra_Latn python3 experiments/E1_calibration/run.py
@@ -25,14 +21,6 @@ if os.environ.get("BENCH_LANGS"):
     LANGS = [x for x in os.environ["BENCH_LANGS"].split(",") if x]
 LANG_NAME = {"eng_Latn": "English", "fra_Latn": "French", "arb_Arab": "Arabic",
              "spa_Latn": "Spanish", "hin_Deva": "Hindi"}
-
-
-def main_item_ids() -> set[str] | None:
-    """Item ids de l'analyse principale, ou None si le partage n'existe pas encore."""
-    if INCLUDE_PILOT or not os.path.exists(PILOT_SPLIT):
-        return None
-    with open(PILOT_SPLIT, encoding="utf-8") as f:
-        return set(json.load(f)["main_item_ids"])
 
 
 def _links() -> dict[str, str]:
@@ -73,9 +61,6 @@ def load_main(model: str, langs: list[str] | None = None) -> dict:
         if r["language"] in by_lang:
             by_lang[r["language"]][r["item_id"]] = r
     common = sorted(set.intersection(*[set(v) for v in by_lang.values()]))
-    keep = main_item_ids()
-    if keep is not None:
-        common = [i for i in common if i in keep]
     links = _links()
     out = {"item_ids": common, "langs": langs, "model": model,
            "link": np.array([links.get(i, i) for i in common], dtype=object)}
@@ -104,9 +89,6 @@ def load_evidence(model: str, langs: list[str] | None = None) -> dict:
         if r["language"] in langs:
             idx[(r["item_id"], r["language"], r["condition"])] = r
     common = sorted({k[0] for k in idx})
-    keep = main_item_ids()
-    if keep is not None:
-        common = [i for i in common if i in keep]
     links = _links()
     out = {"item_ids": common, "langs": langs, "model": model}
     for l in langs:

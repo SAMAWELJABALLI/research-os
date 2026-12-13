@@ -5,6 +5,9 @@ Benchmark **LINGUAFIDE-QA**, dérivé de Belebele sous CC BY-SA 4.0, 5 langues,
 3 conditions. Cible : cycle ARR suivant celui de janvier 2027 (dates non publiées ;
 « mi-mars 2027 » est une inférence).
 
+Licences : code sous **MIT** (`LICENSE`), jeu de données sous **CC BY-SA 4.0**
+(héritée de Belebele, `data/README.md`).
+
 État : **données reconstruites et vérifiées, aucune installation, aucune expérience.**
 Nom arrêté. Voir `PROJECT_STATUS.md`.
 

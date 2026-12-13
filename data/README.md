@@ -25,7 +25,7 @@ que les 900 items sont strictement parallèles entre elles.
 **LINGUAFIDE-QA est une œuvre dérivée de Belebele et est donc distribuée sous
 CC BY-SA 4.0**, conformément à la clause de partage à l'identique.
 
-© 2026 ⟨NOM PRÉNOM⟩, Université de Bordeaux, LaBRI (CNRS UMR 5800). Voir
+© 2026 Samawel Jaballi, Université de Bordeaux, LaBRI (CNRS UMR 5800). Voir
 `CITATION.cff` à la racine du dépôt.
 
 Cette mention nominative vit dans le dépôt et dans la fiche du jeu. Elle est retirée
@@ -63,6 +63,9 @@ raw/belebele/<lang>.jsonl          copie non modifiée de la source, 5 fichiers
 processed/belebele_parallel.jsonl  alignement des 5 variantes, 900 clés
 linguafide_qa/linguafide_qa.jsonl  le benchmark, 2 565 enregistrements
 linguafide_qa/linguafide_qa_stats.json
+pilot/pilot.jsonl                  pilote hors benchmark, 23 items, 345 enregistrements
+pilot/pilot_stats.json
+processed/belebele_pilot.jsonl     les 88 passages que l'échantillon n'utilise pas
 metadata/belebele_alignment_report.json
 metadata/linguafide_qa_validation.json
 metadata/checksums.sha256          11 empreintes
@@ -71,6 +74,10 @@ annotation_interface.html          interface hors ligne
 annotation_protocol.md             protocole d'annotation
 DATASET_CARD.md                    fiche du jeu dérivé
 ```
+
+Le pilote est construit depuis les 88 passages FLORES que l'échantillon principal
+n'utilise pas, avec la même construction et les mêmes filtres. Il ne partage aucun
+passage avec le benchmark (`test_pilot_disjoint_from_benchmark`).
 
 Vérification des empreintes :
 

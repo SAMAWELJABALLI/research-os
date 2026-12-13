@@ -38,7 +38,14 @@ def sha256_file(path: str) -> str:
     return h.hexdigest()
 
 
-def main(n_items: int = 300, seed: int = 20270104) -> None:
+def main(n_items: int = 300, seed: int = 20270104, mode: str = "sample") -> None:
+    """mode="sample" tire l'échantillon principal, mode="pilot" les passages restants.
+
+    En mode pilote, on prend les passages FLORES qu'aucun item de l'échantillon
+    n'utilise, un item par passage, avec les mêmes filtres. Le pilote sert à
+    estimer le taux de discordance ; il est disjoint de LINGUAFIDE-QA par
+    construction.
+    """
     data = {lang: load_lang(lang) for lang in LANGS}
     keys = {lang: [(r["link"], r["question_number"]) for r in data[lang]] for lang in LANGS}
 
@@ -83,6 +90,12 @@ def main(n_items: int = 300, seed: int = 20270104) -> None:
         by_link.setdefault(k[0], []).append(k)
     links = sorted(by_link)
     rng.shuffle(links)
+    if mode == "pilot":
+        used = set()
+        main_path = os.path.join(ROOT, "data", "processed", "belebele_parallel.jsonl")
+        if os.path.exists(main_path):
+            used = {json.loads(l)["link"] for l in open(main_path, encoding="utf-8")}
+        links = [l for l in links if l not in used]
     chosen: list = []
     for link in links:
         if len(chosen) >= n_items:
@@ -92,12 +105,13 @@ def main(n_items: int = 300, seed: int = 20270104) -> None:
     report["n_sampled_items"] = len(chosen)
     report["n_unique_passages"] = len({k[0] for k in chosen})
 
-    out_path = os.path.join(ROOT, "data", "processed", "belebele_parallel.jsonl")
+    out_path = os.path.join(ROOT, "data", "processed",
+                            "belebele_pilot.jsonl" if mode == "pilot" else "belebele_parallel.jsonl")
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
         for i, k in enumerate(chosen):
             item = {
-                "item_id": f"bbl-{i:04d}",
+                "item_id": (f"bblp-{i:04d}" if mode == "pilot" else f"bbl-{i:04d}"),
                 "link": k[0],
                 "question_number": k[1],
                 "gold_index": gold_pos[k][LANGS[0]] - 1,
@@ -113,11 +127,16 @@ def main(n_items: int = 300, seed: int = 20270104) -> None:
                 }
             f.write(json.dumps(item, ensure_ascii=False) + "\n")
 
-    report["sampling"] = {"n_items": n_items, "seed": seed, "strategy": "one item per FLORES passage, random"}
+    report["sampling"] = {"n_items": n_items, "seed": seed, "mode": mode,
+                          "strategy": "one item per FLORES passage, random"}
+    if mode == "pilot":
+        report["n_unused_passages"] = len(links)
     report["sha256"] = {lang: sha256_file(os.path.join(ROOT, "data", "raw", "belebele", f"{lang}.jsonl"))
                         for lang in LANGS}
     report["processed_sha256"] = sha256_file(out_path)
-    meta_path = os.path.join(ROOT, "data", "metadata", "belebele_alignment_report.json")
+    meta_path = os.path.join(ROOT, "data", "metadata",
+                             "belebele_pilot_report.json" if mode == "pilot"
+                             else "belebele_alignment_report.json")
     os.makedirs(os.path.dirname(meta_path), exist_ok=True)
     with open(meta_path, "w") as f:
         json.dump(report, f, indent=2)
@@ -125,5 +144,11 @@ def main(n_items: int = 300, seed: int = 20270104) -> None:
 
 
 if __name__ == "__main__":
-    n = int(sys.argv[1]) if len(sys.argv) > 1 else 300
-    main(n_items=n)
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("n_items", nargs="?", type=int, default=300)
+    ap.add_argument("--pilot", action="store_true",
+                    help="tirer dans les passages FLORES que l'échantillon principal n'utilise pas")
+    args = ap.parse_args()
+    main(n_items=args.n_items, mode="pilot" if args.pilot else "sample")

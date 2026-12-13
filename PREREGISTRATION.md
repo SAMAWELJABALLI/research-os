@@ -152,7 +152,7 @@ non par item, si bien que les intervalles restent valides dans les deux cas.
 
 | n items | discordance π | plus petit δ détectable (α = 0,05) | après Holm/10 |
 |---|---|---|---|
-| **121** (analyse principale) | 20 % | **11,3 pts** | 14,6 pts |
+| 121 (si option B, §6.2) | 20 % | 11,3 pts | 14,6 pts |
 | 121 | 30 % | 13,8 pts | 17,9 pts |
 | 171 (benchmark entier) | 10 % | 6,7 pts | 8,7 pts |
 | 171 | 20 % | 9,5 pts | 12,4 pts |
@@ -160,33 +160,41 @@ non par item, si bien que les intervalles restent valides dans les deux cas.
 | 380 (palier B attendu) | 20 % | 6,4 pts | 8,3 pts |
 | 855 (palier B maximal) | 20 % | 4,3 pts | 5,6 pts |
 
-Conséquence assumée : au palier A, seuls les écarts de précision **supérieurs à
-~11 points** sont détectables, parce que le pilote retire 50 items (§6.2). Les écarts
-plus fins seront rapportés avec leur intervalle et **ne seront pas interprétés comme
-des absences d'effet**. C'est un argument explicite en faveur du palier B.
+Conséquence assumée : au palier A, sur les 171 items, seuls les écarts de précision
+**supérieurs à ~9,5 points** sont détectables (11,3 si le pilote retire 50 items,
+option B du §6.2, non tranchée). Les écarts plus fins seront rapportés avec leur
+intervalle et **ne seront pas interprétés comme des absences d'effet**. C'est un
+argument explicite en faveur du palier B.
 
-### 6.2 Pilote d'estimation de π, et son exclusion
+### 6.2 Pilote d'estimation de π — **en attente de décision**
 
-Le taux de discordance π n'est pas connu avant les runs. Il est donc estimé sur un
-**pilote**, puis le pilote est **retiré de toutes les analyses primaires** : une
-étude ne peut pas être dimensionnée sur les mêmes données qui la testent.
+Le pilote doit être tiré **hors des 171 items**, pour que le taux de discordance qui
+dimensionne l'étude ne soit pas estimé sur les données qui la testent.
 
-| Élément | Valeur |
-|---|---|
-| Taille | 50 items sur 171 |
-| Tirage | aléatoire simple, graine `20270105`, fixé avant tout run |
-| Fichier | `data/metadata/pilot_split.json` (liste des items pilote et principaux) |
-| Calcul de π | discordance entre paires de langues sur les 50 items, premier modèle du palier A |
-| Analyse principale | les **121** items restants, jamais les 171 |
-| Réintégration | possible uniquement avec `BENCH_INCLUDE_PILOT=1`, pour analyser le pilote lui-même |
+Belebele compte 488 passages ; l'échantillon en utilise 400, donc **88 passages
+n'ont jamais servi**. Le pilote y est tiré, un item par passage, avec exactement la
+même construction et les mêmes filtres que le benchmark. Mesure faite le
+2026-12-13 :
 
-Le pilote ne sert qu'à cela : il ne fournit aucun résultat publié, et aucune
-hypothèse n'est évaluée dessus. Les 50 items sont conservés dans le jeu distribué
-(ils restent utiles à d'autres), mais exclus de nos analyses.
+| Étape | Benchmark | Pilote |
+|---|---|---|
+| passages disponibles | 400 | 88 |
+| items tirés | 400 | 88 |
+| éligibles (réponse localisable en anglais) | 296 (74,0 %) | 57 (64,8 %) |
+| valides après filtrage complet | 171 (42,7 %) | **23 (26,1 %)** |
 
-**Coût assumé.** Passer de 171 à 121 items fait monter le plus petit écart détectable
-de 9,5 à 11,3 points à π = 20 %. C'est le prix de l'indépendance entre le
-dimensionnement et le test.
+**23 items, pas 50.** Le seuil de 50 n'est pas atteint, et la décision n'est pas
+prise : elle appartient au porteur de projet. Options chiffrées :
+
+| Option | Pilote | Analyse principale | Conséquence |
+|---|---|---|---|
+| A | 23 items | **171 items** | π estimé sur 23 items, intervalle large (de ±0,06 à ±0,18 selon la corrélation intra-item, ordre de grandeur ±0,10) ; le tableau de puissance reste celui de n = 171 |
+| B | 50 items pris dans les 171 | 121 items | π mieux estimé, mais 29 % du benchmark consommé : le plus petit écart détectable passe de 9,5 à 11,3 points |
+| C | aucun pilote | 171 items | π reste une hypothèse assumée (0,10–0,40), ce qu'il était déjà ; aucune donnée consommée |
+
+Aucun run n'a eu lieu : rien n'est perdu à attendre. En attendant la décision, le
+loader n'exclut aucun item et `data/pilot/` contient les 23 items, disjoints des 171
+(vérifié par `test_pilot_disjoint_from_benchmark`).
 
 ## 7. Règles de décision
 
@@ -266,5 +274,5 @@ conclusion principale.
 
 | Date | Amendement | Raison |
 |---|---|---|
-| 2026-12-13 | §6.2 ajouté : pilote de 50 items pour estimer π, exclu des analyses primaires ; tableau de puissance recalculé à n = 121 | demande du porteur de projet. **Avant tout run** : aucune donnée de modèle n'existe, aucun résultat n'a été vu. Le coût en puissance est documenté au §6.2 |
+| 2026-12-13 | §6.2 ajouté puis **suspendu** : le pilote devait être tiré dans les 171 items ; le porteur de projet exige qu'il soit tiré hors du benchmark. Tiré dans les 88 passages inutilisés, il ne donne que 23 items valides au lieu de 50. Décision en attente, aucun run lancé | demande du porteur de projet. Le loader n'exclut rien tant que la décision n'est pas prise : aucune analyse ne peut être lancée sur une base provisoire |
 | 2026-12-13 | §6.1 : la justification « un seul item par passage » passe du statut d'hypothèse à celui de fait mesuré (400/400 et 171/171), et le bootstrap est rééchantillonné par passage | vérification demandée par le porteur de projet. Aucun changement de méthode : le code faisait déjà un item par passage, et la correction rend l'intervalle valide même si cela changeait |
