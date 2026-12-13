@@ -63,6 +63,8 @@ def resolve_device(choice: str) -> str:
     if choice != "auto":
         return choice
     import torch
+    if torch.cuda.is_available():
+        return "cuda"
     return "mps" if torch.backends.mps.is_available() else "cpu"
 
 
@@ -81,6 +83,14 @@ def load_transformers(model_id: str, threads: int, head_fp32: bool = False,
     torch_dtype = {"float32": torch.float32, "bfloat16": torch.bfloat16}[dtype]
     model = AutoModelForCausalLM.from_pretrained(
         model_id, dtype=torch_dtype, attn_implementation="sdpa", low_cpu_mem_usage=True)
+    if device == "cuda" and dtype == "float32":
+        # TF32 est le piège du GPU : mêmes tenseurs, 10 bits de mantisse, et rien
+        # ne le signale. Ce serait réintroduire la perte de précision que §6.5 exclut.
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
+        torch.set_float32_matmul_precision("highest")
+        if torch.get_float32_matmul_precision() != "highest":
+            raise RuntimeError("précision matmul fp32 non garantie (TF32 actif)")
     if device != "cpu":
         model = model.to(device)
     model.eval()
@@ -176,9 +186,9 @@ def main() -> None:
     ap.add_argument("--batch_size", type=int, default=8)
     ap.add_argument("--max_new_tokens", type=int, default=40)
     ap.add_argument("--threads", type=int, default=4)
-    ap.add_argument("--device", default="auto", choices=["auto", "cpu", "mps"],
-                    help="auto : mps si disponible. Un modèle fp32 en mémoire unifiée "
-                         "tient, un modèle bf16 sur CPU est dix fois plus lent")
+    ap.add_argument("--device", default="auto", choices=["auto", "cpu", "mps", "cuda"],
+                    help="auto : cuda, puis mps, puis cpu. En fp32 sur cuda, TF32 est "
+                         "désactivé et vérifié")
     args = ap.parse_args()
 
     if args.backend == "mlx" and args.task in ("verbalized", "textscore"):
