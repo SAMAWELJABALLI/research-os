@@ -37,11 +37,12 @@ LANGS = ["eng_Latn", "fra_Latn", "arb_Arab", "spa_Latn", "hin_Deva"]
 ALLOWED_DTYPES = ("bfloat16",)
 
 
-def load_transformers(model_id: str, threads: int):
+def load_transformers(model_id: str, threads: int, head_fp32: bool = False):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     from src.inference.batch import score_batch
+    from src.inference.scoring import head_fp32_weight
 
     torch.set_num_threads(threads)
     tokenizer = AutoTokenizer.from_pretrained(model_id)
@@ -50,18 +51,21 @@ def load_transformers(model_id: str, threads: int):
     model = AutoModelForCausalLM.from_pretrained(
         model_id, dtype=torch.bfloat16, attn_implementation="sdpa", low_cpu_mem_usage=True)
     model.eval()
-    scorer = lambda prompts, n_opts: score_batch(model, tokenizer, prompts, n_opts)  # noqa: E731
+    head = head_fp32_weight(model) if head_fp32 else None
+    scorer = lambda prompts, n_opts: score_batch(  # noqa: E731
+        model, tokenizer, prompts, n_opts, head=head)
     return model, tokenizer, scorer, {"torch": torch.__version__, "attn": "sdpa"}
 
 
-def load_mlx(model_id: str):
+def load_mlx(model_id: str, head_fp32: bool = False):
     from src.inference import mlx_backend
 
     model, tokenizer = mlx_backend.load(model_id)
     mlx_backend.to_bf16(model)
+    head = mlx_backend.head_fp32_weight(model) if head_fp32 else None
     mlx_backend.reset_peak()
     scorer = lambda prompts, n_opts: mlx_backend.score_batch(  # noqa: E731
-        model, tokenizer, prompts, n_opts)
+        model, tokenizer, prompts, n_opts, head=head)
     import importlib.metadata as md
 
     try:
@@ -129,6 +133,9 @@ def main() -> None:
     ap.add_argument("--dtype", default="bfloat16", choices=ALLOWED_DTYPES,
                     help="bfloat16 uniquement : la quantification est réservée à une étude "
                          "de sensibilité secondaire, jamais à un résultat principal")
+    ap.add_argument("--head", default="model", choices=["model", "float32"],
+                    help="float32 : calcule les logits de la dernière position en fp32 "
+                         "(tête en fp32), les poids du modèle restent en bf16")
     ap.add_argument("--batch_size", type=int, default=8)
     ap.add_argument("--max_new_tokens", type=int, default=40)
     ap.add_argument("--threads", type=int, default=4)
@@ -155,15 +162,17 @@ def main() -> None:
     print(f"[{args.model_short}/{args.task}] total={len(records)} done={len(done)} "
           f"todo={len(todo)}", flush=True)
 
+    head_fp32 = args.head == "float32"
     loader = load_mlx if args.backend == "mlx" else load_transformers
     model, tokenizer, scorer, backend_meta = (
-        loader(args.model_id) if args.backend == "mlx"
-        else loader(args.model_id, args.threads))
+        loader(args.model_id, head_fp32) if args.backend == "mlx"
+        else loader(args.model_id, args.threads, head_fp32))
     todo = prepare(args.task, todo, tokenizer)
 
     meta = {
         "model_id": args.model_id, "model_short": args.model_short, "task": args.task,
-        "backend": args.backend, "dtype": args.dtype, **backend_meta,
+        "backend": args.backend, "dtype": args.dtype, "head": args.head,
+        **backend_meta,
         "python": platform.python_version(),
         "cpu_count": os.cpu_count(), "threads": args.threads,
         "batch_size": args.batch_size, "n_items_arg": args.n_items,

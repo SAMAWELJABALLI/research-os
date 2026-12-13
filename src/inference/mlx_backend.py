@@ -82,14 +82,37 @@ def peak_gb() -> float | None:
     return round(fn() / 1e9, 2) if fn is not None else None
 
 
-def score_batch(model, tokenizer, prompts: list[str], n_options: int) -> list[dict]:
+def head_fp32_weight(model):
+    """fp32 copy of the output head; see src.inference.scoring.head_fp32_weight."""
+    head = getattr(model, "lm_head", None)
+    if head is None:
+        raise ValueError("modèle sans lm_head : utiliser --head model")
+    return head.weight.astype(mx.float32), getattr(head, "bias", None)
+
+
+def _last_logits(model, toks, head):
+    if head is None:
+        return model(mx.array([toks]))[0, -1, :].astype(mx.float32)
+    base = getattr(model, "model", None)
+    if base is None:
+        raise ValueError("modèle sans attribut .model : utiliser --head model")
+    h = base(mx.array([toks]))[:, -1, :].astype(mx.float32)
+    w, bias = head
+    logits = h @ w.T
+    if bias is not None:
+        logits = logits + bias.astype(mx.float32)
+    return logits[0]
+
+
+def score_batch(model, tokenizer, prompts: list[str], n_options: int,
+                head=None) -> list[dict]:
     """Same contract as src.inference.batch.score_batch, one prompt at a time."""
     ids = letter_token_ids(tokenizer, n_options)
     letter_idx = mx.array(ids)
     rows = []
     for prompt in prompts:
         toks = tokenizer.encode(prompt)[-MAX_LEN:]
-        logits = model(mx.array([toks]))[0, -1, :].astype(mx.float32)
+        logits = _last_logits(model, toks, head)
         letter_logits = logits[letter_idx]
         probs = mx.softmax(letter_logits)
         mass = mx.exp(mx.logsumexp(letter_logits) - mx.logsumexp(logits))

@@ -10,17 +10,28 @@ import torch
 
 from .batching import make_batches  # noqa: F401
 from .letters import letter_token_ids
+from .scoring import _on_device
 
 
 @torch.inference_mode()
-def score_batch(model, tokenizer, prompts: list[str], n_options: int) -> list[dict]:
+def score_batch(model, tokenizer, prompts: list[str], n_options: int,
+                head=None) -> list[dict]:
     old_side = tokenizer.padding_side
     tokenizer.padding_side = "left"
     try:
-        enc = tokenizer(prompts, return_tensors="pt", padding=True, truncation=True,
-                        max_length=2048)
-        out = model(**enc)
-        logits = out.logits[:, -1, :].float()
+        enc = _on_device(tokenizer(prompts, return_tensors="pt", padding=True,
+                                   truncation=True, max_length=2048), model)
+        if head is None:
+            logits = model(**enc).logits[:, -1, :].float()
+        else:
+            base = getattr(model, "model", None)
+            if base is None:
+                raise ValueError("modèle sans attribut .model : utiliser --head model")
+            w, bias = head
+            h = base(**enc, use_cache=False).last_hidden_state[:, -1, :]
+            logits = h.to(torch.float32) @ w.T
+            if bias is not None:
+                logits = logits + bias
     finally:
         tokenizer.padding_side = old_side
     ids = letter_token_ids(tokenizer, n_options)

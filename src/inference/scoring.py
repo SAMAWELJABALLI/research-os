@@ -16,12 +16,53 @@ import torch
 from .letters import letter_token_ids  # noqa: F401  (réexporté pour les appelants)
 
 
+def _on_device(enc, model):
+    """Encodings must follow the model: a CPU tensor into an MPS model raises."""
+    dev = getattr(model, "device", None)
+    return enc if dev is None else {k: v.to(dev) for k, v in enc.items()}
+
+
+def head_fp32_weight(model):
+    """Copy of the output head in float32, for scoring the last position exactly.
+
+    In bf16 the logits are rounded on a grid whose step is about 0.06 at magnitude
+    20, which merges options whose logits differ by less than that — and those are
+    precisely the items where the model hesitates. Upcasting only the final hidden
+    state and the head restores the comparison at the cost of one matrix-vector
+    product and one fp32 copy of the head.
+    """
+    import torch
+
+    head = model.get_output_embeddings()
+    if head is None:
+        raise ValueError("modèle sans tête de sortie : utiliser --head model")
+    w = head.weight.detach().to(torch.float32)
+    bias = head.bias.detach().to(torch.float32) if head.bias is not None else None
+    return w, bias
+
+
+def _last_logits(model, enc, head=None):
+    import torch
+
+    if head is None:
+        return model(**enc).logits[0, -1].float()
+    base = getattr(model, "model", None)
+    if base is None:
+        raise ValueError("modèle sans attribut .model : utiliser --head model")
+    h = base(**enc, use_cache=False).last_hidden_state[:, -1, :]
+    w, bias = head
+    logits = h.to(torch.float32) @ w.T
+    if bias is not None:
+        logits = logits + bias
+    return logits[0]
+
+
 @torch.inference_mode()
-def score_options(model, tokenizer, prompt: str, n_options: int) -> dict:
+def score_options(model, tokenizer, prompt: str, n_options: int, head=None) -> dict:
     ids = letter_token_ids(tokenizer, n_options)
-    enc = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=2048)
-    out = model(**enc)
-    logits = out.logits[0, -1].float()
+    enc = _on_device(tokenizer(prompt, return_tensors="pt", truncation=True,
+                               max_length=2048), model)
+    logits = _last_logits(model, enc, head)
     letter_logits = logits[ids]
     probs = torch.softmax(letter_logits, dim=-1)
     total = torch.logsumexp(logits, dim=-1)
@@ -43,7 +84,8 @@ def score_option_texts(model, tokenizer, prompt: str, options: list[str]) -> dic
     scores, lengths = [], []
     for opt in options:
         full = prompt + " " + opt
-        enc = tokenizer(full, return_tensors="pt", truncation=True, max_length=2048)
+        enc = _on_device(tokenizer(full, return_tensors="pt", truncation=True,
+                                   max_length=2048), model)
         prompt_len = tokenizer(prompt, return_tensors="pt")["input_ids"].shape[1]
         out = model(**enc)
         logp = torch.log_softmax(out.logits[0].float(), dim=-1)

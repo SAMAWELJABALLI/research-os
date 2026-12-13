@@ -1,0 +1,580 @@
+{
+ "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+ "device": "cpu",
+ "versions": {
+  "python": "3.12.16",
+  "machine": "x86_64",
+  "platform": "Linux-6.8.0-1055-gke-x86_64-with-glibc2.41",
+  "torch": "2.15.0",
+  "transformers": "5.27.1",
+  "mlx": null,
+  "mlx-lm": null,
+  "numpy": "2.5.5"
+ },
+ "lang": "eng_Latn",
+ "items": [
+  {
+   "item_id": "bbl-0000",
+   "passage": "One of the most common problems when trying to convert a movie to DVD format is the overscan. Most televisions are made in a way to please the general public. For that reason, everything you see on the TV had the borders cut, top, bottom and sides. This is made to ensure that the image covers the whole screen. That is called overscan. Unfortunately, when you make a DVD, it's borders will most likely be cut too, and if the video had subtitles too close to the bottom, they won't be fully shown.",
+   "question": "According to the passage, which of the following problems might one encounter when converting a movie to DVD format?",
+   "options": [
+    "An image that doesn\u2019t fill the entire screen",
+    "Partially cut subtitles",
+    "An image that fills the entire screen",
+    "Cut borders"
+   ],
+   "gold_index": 1
+  },
+  {
+   "item_id": "bbl-0001",
+   "passage": "The American plan relied on launching coordinated attacks from three different directions. General John Cadwalder would launch a diversionary attack against the British garrison at Bordentown, in order to block off any reinforcements. General James Ewing would take 700 militia across the river at Trenton Ferry, seize the bridge over the Assunpink Creek and prevent any enemy troops from escaping. The main assault force of 2,400 men would cross the river nine miles north of Trenton, and then split into two groups, one under Greene and one under Sullivan, in order to launch a pre-dawn attack.",
+   "question": "Where was there a British garrison located?",
+   "options": [
+    "Assunpink Creek",
+    "Trenton",
+    "Bordentown",
+    "Princeton"
+   ],
+   "gold_index": 2
+  },
+  {
+   "item_id": "bbl-0002",
+   "passage": "\"After its adoption by Congress on July 4, a handwritten draft signed by the President of Congress John Hancock and the Secretary Charles Thomson was then sent a few blocks away to the printing shop of John Dunlap. Through the night between 150 and 200 copies were made, now known as \"\"Dunlap broadsides\"\". The first public reading of the document was by John Nixon in the yard of Independence Hall on July 8. One was sent to George Washington on July 6, who had it read to his troops in New York on July 9. A copy reached London on August 10. The 25 Dunlap broadsides still known to exist are the oldest surviving copies of the document. The original handwritten copy has not survived.\"",
+   "question": "Out of the following locations, where did a Dunlap broadside arrive last?",
+   "options": [
+    "New York",
+    "Dunlap\u2019s printing shop",
+    "London",
+    "Independence Hall"
+   ],
+   "gold_index": 2
+  },
+  {
+   "item_id": "bbl-0003",
+   "passage": "The Colonists, seeing this activity, had also called for reinforcements. Troops reinforcing the forward positions included the 1st and 3rd New Hampshire regiments of 200 men, under Colonels John Stark and James Reed (both later became generals). Stark's men took positions along the fence on the north end of the Colonist's position. When low tide opened a gap along the Mystic River along the northeast of the peninsula, they quickly extended the fence with a short stone wall to the north ending at the water's edge on a small beach. Gridley or Stark placed a stake about 100 feet (30 m) in front of the fence and ordered that no one fire until the regulars passed it.",
+   "question": "According to the passage, when did Stark\u2019s men extend their fence?",
+   "options": [
+    "While the Colonists called for reinforcements",
+    "After the regulars passed the stake",
+    "During low tide",
+    "While troops assumed forward positions"
+   ],
+   "gold_index": 2
+  },
+  {
+   "item_id": "bbl-0004",
+   "passage": "Ancient China had a unique way of showing different time periods; each stage of China or each family that was in power was a distinctive dynasty. Also between each dynasty was an unstable age of divided provinces. The best-known of these periods was the Three Kingdoms epoch taking place for 60 years between the Han and the Jin Dynasty. During these periods fierce warfare took place between many nobles fighting for the throne. The Three Kingdoms was one of the bloodiest eras in Ancient China\u2019s history thousands of people died fighting to sit in the highest seat in the grand palace at Xi\u2019an.",
+   "question": "According to the passage, which of the following was one of China\u2019s most violent eras?",
+   "options": [
+    "The Jin Dynasty",
+    "The Xi\u2019an era",
+    "The Han Dynasty",
+    "The Three Kingdoms era"
+   ],
+   "gold_index": 3
+  }
+ ],
+ "runs": {
+  "hf_fp32": {
+   "info": {
+    "engine": "hf",
+    "precision": "float32",
+    "head": "model",
+    "device": "cpu",
+    "param_dtype": "torch.float32"
+   },
+   "rows": [
+    {
+     "probs": [
+      0.01927732490003109,
+      0.27643337845802307,
+      0.03508668765425682,
+      0.6692026257514954
+     ],
+     "letter_logits": [
+      23.08011245727539,
+      25.743152618408203,
+      23.679004669189453,
+      26.627269744873047
+     ],
+     "letter_mass": 0.9963635802268982,
+     "n_tokens": 199
+    },
+    {
+     "probs": [
+      0.007630910258740187,
+      0.023714344948530197,
+      0.9475408792495728,
+      0.021113872528076172
+     ],
+     "letter_logits": [
+      22.229637145996094,
+      23.363510131835938,
+      27.051300048828125,
+      23.247360229492188
+     ],
+     "letter_mass": 0.9981687068939209,
+     "n_tokens": 190
+    },
+    {
+     "probs": [
+      0.07228569686412811,
+      0.17854169011116028,
+      0.4507669508457184,
+      0.2984056770801544
+     ],
+     "letter_logits": [
+      25.291732788085938,
+      26.1959285736084,
+      27.12205696105957,
+      26.70956039428711
+     ],
+     "letter_mass": 0.9994489550590515,
+     "n_tokens": 230
+    },
+    {
+     "probs": [
+      0.0236001405864954,
+      0.25944527983665466,
+      0.262320339679718,
+      0.4546342194080353
+     ],
+     "letter_logits": [
+      23.56049156188965,
+      25.95778465270996,
+      25.96880531311035,
+      26.51873207092285
+     ],
+     "letter_mass": 0.9951158165931702,
+     "n_tokens": 231
+    },
+    {
+     "probs": [
+      0.004510201048105955,
+      0.005500649567693472,
+      0.00218283012509346,
+      0.9878062605857849
+     ],
+     "letter_logits": [
+      23.733068466186523,
+      23.93159294128418,
+      23.007349014282227,
+      29.12221336364746
+     ],
+     "letter_mass": 0.9995213747024536,
+     "n_tokens": 198
+    }
+   ]
+  },
+  "hf_bf16": {
+   "info": {
+    "engine": "hf",
+    "precision": "bfloat16",
+    "head": "model",
+    "device": "cpu",
+    "param_dtype": "torch.bfloat16"
+   },
+   "rows": [
+    {
+     "probs": [
+      0.016956517472863197,
+      0.23407748341560364,
+      0.02795656956732273,
+      0.7210094332695007
+     ],
+     "letter_logits": [
+      23.125,
+      25.75,
+      23.625,
+      26.875
+     ],
+     "letter_mass": 0.9970080256462097,
+     "n_tokens": 199
+    },
+    {
+     "probs": [
+      0.010483923368155956,
+      0.02849826030433178,
+      0.943732738494873,
+      0.017285067588090897
+     ],
+     "letter_logits": [
+      22.625,
+      23.625,
+      27.125,
+      23.125
+     ],
+     "letter_mass": 0.9983800649642944,
+     "n_tokens": 190
+    },
+    {
+     "probs": [
+      0.07909001410007477,
+      0.1897270828485489,
+      0.4551316201686859,
+      0.27605128288269043
+     ],
+     "letter_logits": [
+      25.375,
+      26.25,
+      27.125,
+      26.625
+     ],
+     "letter_mass": 0.9994832277297974,
+     "n_tokens": 230
+    },
+    {
+     "probs": [
+      0.0322132483124733,
+      0.30563077330589294,
+      0.2697182297706604,
+      0.3924376964569092
+     ],
+     "letter_logits": [
+      23.875,
+      26.125,
+      26.0,
+      26.375
+     ],
+     "letter_mass": 0.9948273301124573,
+     "n_tokens": 231
+    },
+    {
+     "probs": [
+      0.007499509956687689,
+      0.007499509956687689,
+      0.0027589155361056328,
+      0.9822419881820679
+     ],
+     "letter_logits": [
+      24.125,
+      24.125,
+      23.125,
+      29.0
+     ],
+     "letter_mass": 0.9994851350784302,
+     "n_tokens": 198
+    }
+   ]
+  },
+  "hf_bf16_head32": {
+   "info": {
+    "engine": "hf",
+    "precision": "bfloat16",
+    "head": "float32",
+    "device": "cpu",
+    "param_dtype": "torch.bfloat16"
+   },
+   "rows": [
+    {
+     "probs": [
+      0.01780402474105358,
+      0.24427679181098938,
+      0.027480170130729675,
+      0.7104390263557434
+     ],
+     "letter_logits": [
+      23.158348083496094,
+      25.777225494384766,
+      23.592388153076172,
+      26.844806671142578
+     ],
+     "letter_mass": 0.9969243407249451,
+     "n_tokens": 199
+    },
+    {
+     "probs": [
+      0.00948964711278677,
+      0.027064288035035133,
+      0.9460145235061646,
+      0.017431573942303658
+     ],
+     "letter_logits": [
+      22.562891006469727,
+      23.610904693603516,
+      27.164947509765625,
+      23.17097282409668
+     ],
+     "letter_mass": 0.9984734058380127,
+     "n_tokens": 190
+    },
+    {
+     "probs": [
+      0.082236148416996,
+      0.17850755155086517,
+      0.4519599378108978,
+      0.2872963845729828
+     ],
+     "letter_logits": [
+      25.41565704345703,
+      26.190692901611328,
+      27.11965560913086,
+      26.666576385498047
+     ],
+     "letter_mass": 0.9994889497756958,
+     "n_tokens": 230
+    },
+    {
+     "probs": [
+      0.030078278854489326,
+      0.2862186133861542,
+      0.27990689873695374,
+      0.40379616618156433
+     ],
+     "letter_logits": [
+      23.82626724243164,
+      26.079219818115234,
+      26.056921005249023,
+      26.42337417602539
+     ],
+     "letter_mass": 0.9950152039527893,
+     "n_tokens": 231
+    },
+    {
+     "probs": [
+      0.00736119644716382,
+      0.007760128006339073,
+      0.0027073512319475412,
+      0.9821712970733643
+     ],
+     "letter_logits": [
+      24.108028411865234,
+      24.160804748535156,
+      23.107776641845703,
+      29.001571655273438
+     ],
+     "letter_mass": 0.999496579170227,
+     "n_tokens": 198
+    }
+   ]
+  },
+  "hf_fp16": {
+   "info": {
+    "engine": "hf",
+    "precision": "float16",
+    "head": "model",
+    "device": "cpu",
+    "param_dtype": "torch.float16"
+   },
+   "rows": [
+    {
+     "probs": [
+      0.01894463784992695,
+      0.2783893942832947,
+      0.034844521433115005,
+      0.66782146692276
+     ],
+     "letter_logits": [
+      23.078125,
+      25.765625,
+      23.6875,
+      26.640625
+     ],
+     "letter_mass": 0.9964510202407837,
+     "n_tokens": 199
+    },
+    {
+     "probs": [
+      0.007585905957967043,
+      0.023734200745821,
+      0.9480593204498291,
+      0.02062063291668892
+     ],
+     "letter_logits": [
+      22.25,
+      23.390625,
+      27.078125,
+      23.25
+     ],
+     "letter_mass": 0.998210608959198,
+     "n_tokens": 190
+    },
+    {
+     "probs": [
+      0.07278292626142502,
+      0.17734666168689728,
+      0.45287057757377625,
+      0.2969997823238373
+     ],
+     "letter_logits": [
+      25.328125,
+      26.21875,
+      27.15625,
+      26.734375
+     ],
+     "letter_mass": 0.9994603395462036,
+     "n_tokens": 230
+    },
+    {
+     "probs": [
+      0.023466039448976517,
+      0.2562566101551056,
+      0.2562566101551056,
+      0.4640207588672638
+     ],
+     "letter_logits": [
+      23.578125,
+      25.96875,
+      25.96875,
+      26.5625
+     ],
+     "letter_mass": 0.9953398108482361,
+     "n_tokens": 231
+    },
+    {
+     "probs": [
+      0.004645877052098513,
+      0.005517115816473961,
+      0.0021605335641652346,
+      0.9876765012741089
+     ],
+     "letter_logits": [
+      23.765625,
+      23.9375,
+      23.0,
+      29.125
+     ],
+     "letter_mass": 0.9995251893997192,
+     "n_tokens": 198
+    }
+   ]
+  },
+  "hf_fp16_head32": {
+   "info": {
+    "engine": "hf",
+    "precision": "float16",
+    "head": "float32",
+    "device": "cpu",
+    "param_dtype": "torch.float16"
+   },
+   "rows": [
+    {
+     "probs": [
+      0.019137507304549217,
+      0.27907291054725647,
+      0.034994419664144516,
+      0.6667951345443726
+     ],
+     "letter_logits": [
+      23.084110260009766,
+      25.763933181762695,
+      23.68764877319336,
+      26.63494300842285
+     ],
+     "letter_mass": 0.9964300990104675,
+     "n_tokens": 199
+    },
+    {
+     "probs": [
+      0.007628234568983316,
+      0.02368316240608692,
+      0.9480255842208862,
+      0.020663008093833923
+     ],
+     "letter_logits": [
+      22.25408935546875,
+      23.38699722290039,
+      27.076614379882812,
+      23.250577926635742
+     ],
+     "letter_mass": 0.9981991648674011,
+     "n_tokens": 190
+    },
+    {
+     "probs": [
+      0.07335937023162842,
+      0.17876864969730377,
+      0.45038285851478577,
+      0.29748907685279846
+     ],
+     "letter_logits": [
+      25.33416748046875,
+      26.224889755249023,
+      27.148895263671875,
+      26.734174728393555
+     ],
+     "letter_mass": 0.9994584321975708,
+     "n_tokens": 230
+    },
+    {
+     "probs": [
+      0.02353368140757084,
+      0.256145715713501,
+      0.25743043422698975,
+      0.46289023756980896
+     ],
+     "letter_logits": [
+      23.5759334564209,
+      25.963247299194336,
+      25.968250274658203,
+      26.554990768432617
+     ],
+     "letter_mass": 0.995303750038147,
+     "n_tokens": 231
+    },
+    {
+     "probs": [
+      0.004677982535213232,
+      0.005548591259866953,
+      0.002178685972467065,
+      0.987594723701477
+     ],
+     "letter_logits": [
+      23.76791763305664,
+      23.938594818115234,
+      23.003772735595703,
+      29.120323181152344
+     ],
+     "letter_mass": 0.9995232820510864,
+     "n_tokens": 198
+    }
+   ]
+  }
+ },
+ "deltas": {
+  "hf_bf16_vs_hf_fp32": {
+   "max": 0.0621965229511261,
+   "worst_item": 3,
+   "per_item": [
+    0.05180680751800537,
+    0.004783915355801582,
+    0.02235439419746399,
+    0.0621965229511261,
+    0.005564272403717041
+   ]
+  },
+  "hf_bf16_head32_vs_hf_fp32": {
+   "max": 0.05083805322647095,
+   "worst_item": 3,
+   "per_item": [
+    0.04123640060424805,
+    0.0036822985857725143,
+    0.01110929250717163,
+    0.05083805322647095,
+    0.005634963512420654
+   ]
+  },
+  "hf_fp16_vs_hf_fp32": {
+   "max": 0.009386539459228516,
+   "worst_item": 3,
+   "per_item": [
+    0.0019560158252716064,
+    0.0005184412002563477,
+    0.0021036267280578613,
+    0.009386539459228516,
+    0.00013567600399255753
+   ]
+  },
+  "hf_fp16_head32_vs_hf_fp32": {
+   "max": 0.008256018161773682,
+   "worst_item": 3,
+   "per_item": [
+    0.0026395320892333984,
+    0.00048470497131347656,
+    0.0010736733675003052,
+    0.008256018161773682,
+    0.00021153688430786133
+   ]
+  }
+ }
+}

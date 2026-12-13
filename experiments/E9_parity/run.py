@@ -3,13 +3,23 @@
 The parity test failed at 1e-2. This script answers the question that decides what
 to do about it, in the order that separates a bug from a precision effect:
 
-  mlx fp32  vs  hf fp32   -> if they agree to <1e-4, the code is right
-  hf  bf16  vs  hf  fp32  -> noise floor of the transformers engine alone
-  mlx bf16  vs  mlx fp32  -> noise floor of the MLX engine alone
-  mlx bf16  vs  hf  bf16  -> what the parity test measured
+  same precision, two engines  -> if they agree to <1e-4, the code is right
+  each engine bf16 vs its fp32 -> noise floor of that engine
+  bf16 + fp32 head vs fp32     -> does upcasting the last position recover precision?
 
-Models are loaded one at a time and freed before the next: four 0.5B models at once
-would fit, but the same script on a 3B model would not.
+Five modes per engine:
+
+  fp32          reference
+  bf16          weights and logits in bf16
+  bf16_head32   weights in bf16, final hidden state and output head in fp32
+  fp16          weights and logits in fp16 (10 mantissa bits against 8 for bf16)
+  fp16_head32   fp16 weights, fp32 head
+
+In bf16 the logits are rounded on a grid whose step is ~0.06 at magnitude 20, which
+merges options whose logits differ by less than that. Those are exactly the items
+where the model hesitates, and calibration is measured on them.
+
+Models are loaded one at a time and freed before the next.
 
     uv sync --extra mlx --extra transformers
     uv run python experiments/E9_parity/run.py --model_id Qwen/Qwen2.5-0.5B-Instruct
@@ -21,6 +31,7 @@ import gc
 import json
 import math
 import os
+import platform
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -29,6 +40,25 @@ sys.path.insert(0, ROOT)
 from src.inference.prompts import build_prompt  # noqa: E402
 
 ITEM_FILE = os.path.join(ROOT, "data", "processed", "belebele_parallel.jsonl")
+
+MODES = {"fp32": ("float32", False),
+         "bf16": ("bfloat16", False),
+         "bf16_head32": ("bfloat16", True),
+         "fp16": ("float16", False),
+         "fp16_head32": ("float16", True)}
+
+
+def versions() -> dict:
+    import importlib.metadata as md
+
+    out = {"python": platform.python_version(), "machine": platform.machine(),
+           "platform": platform.platform()}
+    for pkg in ("torch", "transformers", "mlx", "mlx-lm", "numpy"):
+        try:
+            out[pkg] = md.version(pkg)
+        except md.PackageNotFoundError:
+            out[pkg] = None
+    return out
 
 
 def load_items(n: int, lang: str) -> list[dict]:
@@ -42,47 +72,57 @@ def load_items(n: int, lang: str) -> list[dict]:
     return out
 
 
-def hf_scores(model_id: str, dtype_name: str, items: list[dict], device: str) -> dict:
+def hf_scores(model_id: str, dtype_name: str, head_fp32: bool, items: list[dict],
+              device: str) -> dict:
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    from src.inference.scoring import score_options
+    from src.inference.scoring import head_fp32_weight, score_options
 
-    dtype = {"float32": torch.float32, "bfloat16": torch.bfloat16}[dtype_name]
+    dtype = {"float32": torch.float32, "bfloat16": torch.bfloat16,
+             "float16": torch.float16}[dtype_name]
     tok = AutoTokenizer.from_pretrained(model_id)
     model = AutoModelForCausalLM.from_pretrained(
         model_id, dtype=dtype, attn_implementation="sdpa", low_cpu_mem_usage=True)
     model.to(device).eval()
+    head = head_fp32_weight(model) if head_fp32 else None
     param = next(model.parameters())
-    info = {"engine": "hf", "precision": dtype_name, "device": str(param.device),
-            "param_dtype": str(param.dtype)}
+    info = {"engine": "hf", "precision": dtype_name,
+            "head": "float32" if head_fp32 else "model",
+            "device": str(param.device), "param_dtype": str(param.dtype)}
     rows = []
     for it in items:
         prompt = build_prompt(tok, it["passage"], it["question"], it["options"])
-        rows.append(score_options(model, tok, prompt, len(it["options"])))
-    del model
+        rows.append(score_options(model, tok, prompt, len(it["options"]), head=head))
+    del model, head
     gc.collect()
     if device == "mps":
         torch.mps.empty_cache()
     return {"info": info, "rows": rows}
 
 
-def mlx_scores(model_id: str, precision: str, items: list[dict]) -> dict:
+def mlx_scores(model_id: str, precision: str, head_fp32: bool, items: list[dict]) -> dict:
     import mlx.core as mx
 
     from src.inference import mlx_backend
 
     model, tok = mlx_backend.load(model_id)
     loaded = mlx_backend.param_dtypes(model)
-    mlx_backend.to_dtype(model, mx.float32 if precision == "float32" else mx.bfloat16)
-    info = {"engine": "mlx", "precision": precision, "device": str(mx.default_device()),
+    mlx_dtype = {"float32": mx.float32, "bfloat16": mx.bfloat16,
+                 "float16": mx.float16}[precision]
+    mlx_backend.to_dtype(model, mlx_dtype)
+    head = mlx_backend.head_fp32_weight(model) if head_fp32 else None
+    info = {"engine": "mlx", "precision": precision,
+            "head": "float32" if head_fp32 else "model",
+            "device": str(mx.default_device()),
             "param_dtypes_on_load": loaded,
             "param_dtypes_after": mlx_backend.param_dtypes(model)}
     rows = []
     for it in items:
         prompt = build_prompt(tok, it["passage"], it["question"], it["options"])
-        rows.append(mlx_backend.score_batch(model, tok, [prompt], len(it["options"]))[0])
-    del model
+        rows.append(mlx_backend.score_batch(model, tok, [prompt], len(it["options"]),
+                                            head=head)[0])
+    del model, head
     gc.collect()
     mx.clear_cache()
     return {"info": info, "rows": rows}
@@ -94,13 +134,14 @@ def logprobs(row: dict) -> list[float]:
     return [v - z for v in row["letter_logits"]]
 
 
-def max_delta(a: dict, b: dict) -> tuple[float, int]:
-    worst, where = 0.0, -1
+def max_delta(a: dict, b: dict) -> tuple[float, int, list[float]]:
+    per_item, worst, where = [], 0.0, -1
     for i, (x, y) in enumerate(zip(a["rows"], b["rows"])):
         d = max(abs(u - v) for u, v in zip(x["probs"], y["probs"]))
+        per_item.append(d)
         if d > worst:
             worst, where = d, i
-    return worst, where
+    return worst, where, per_item
 
 
 def main() -> None:
@@ -126,48 +167,62 @@ def main() -> None:
             device = "cpu"
 
     runs: dict[str, dict] = {}
-    if "hf" in engines:
-        for prec in ("float32", "bfloat16"):
-            runs[f"hf_{prec}"] = hf_scores(args.model_id, prec, items, device)
-    if "mlx" in engines:
-        for prec in ("float32", "bfloat16"):
-            runs[f"mlx_{prec}"] = mlx_scores(args.model_id, prec, items)
+    for engine in engines:
+        for mode, (prec, head_fp32) in MODES.items():
+            name = f"{engine}_{mode}"
+            runs[name] = (hf_scores(args.model_id, prec, head_fp32, items, device)
+                          if engine == "hf"
+                          else mlx_scores(args.model_id, prec, head_fp32, items))
+            print(f"  {name} fait", flush=True)
 
-    print("\n=== moteurs et précisions réellement chargés ===")
+    print("\n=== moteurs, précisions et têtes réellement chargés ===")
     for name, r in runs.items():
-        print(f"  {name:12} {r['info']}")
+        print(f"  {name:16} {r['info']}")
 
     print("\n=== probabilités et log-probabilités des options ===")
     for i, it in enumerate(items):
         print(f"\nitem {i} ({it['item_id']}) — or = {it['gold_index']}")
         for name, r in runs.items():
             row = r["rows"][i]
-            lp = logprobs(row)
             argmax = max(range(len(row["probs"])), key=row["probs"].__getitem__)
-            print(f"  {name:12} p=" + " ".join(f"{p:.4f}" for p in row["probs"])
-                  + "  logp=" + " ".join(f"{v:+.4f}" for v in lp)
+            print(f"  {name:16} p=" + " ".join(f"{p:.4f}" for p in row["probs"])
+                  + "  logp=" + " ".join(f"{v:+.4f}" for v in logprobs(row))
                   + f"  argmax={argmax}  masse={row['letter_mass']:.4f}")
 
-    print("\n=== écarts maximaux (probabilité absolue) ===")
-    pairs = [("mlx_float32", "hf_float32", "BUG ? même précision, deux moteurs"),
-             ("hf_bfloat16", "hf_float32", "bruit bf16, moteur transformers"),
-             ("mlx_bfloat16", "mlx_float32", "bruit bf16, moteur MLX"),
-             ("mlx_bfloat16", "hf_bfloat16", "ce que le test de parité mesure")]
+    print("\n=== écarts maximaux par rapport à fp32, même moteur ===")
     summary = {}
-    for a, b, label in pairs:
+    for engine in engines:
+        ref = f"{engine}_fp32"
+        for mode in MODES:
+            name = f"{engine}_{mode}"
+            if name == ref or name not in runs or ref not in runs:
+                continue
+            worst, where, per_item = max_delta(runs[name], runs[ref])
+            summary[f"{name}_vs_{ref}"] = {"max": worst, "worst_item": where,
+                                           "per_item": per_item}
+            print(f"  {engine} {mode:12} vs fp32 : {worst:.2e}  (item {where})  "
+                  + " ".join(f"{d:.1e}" for d in per_item))
+
+    if "hf_fp32" in runs and "mlx_fp32" in runs:
+        worst, where, per_item = max_delta(runs["mlx_fp32"], runs["hf_fp32"])
+        summary["mlx_fp32_vs_hf_fp32"] = {"max": worst, "worst_item": where,
+                                          "per_item": per_item}
+        print(f"  mlx fp32 vs hf fp32 (bug)   : {worst:.2e}  (item {where})  "
+              + " ".join(f"{d:.1e}" for d in per_item))
+    for mode in MODES:
+        a, b = f"mlx_{mode}", f"hf_{mode}"
         if a in runs and b in runs:
-            worst, where = max_delta(runs[a], runs[b])
-            per_item = [max(abs(u - v) for u, v in zip(x["probs"], y["probs"]))
-                        for x, y in zip(runs[a]["rows"], runs[b]["rows"])]
+            worst, where, per_item = max_delta(runs[a], runs[b])
             summary[f"{a}_vs_{b}"] = {"max": worst, "worst_item": where,
-                                      "per_item": per_item, "label": label}
-            print(f"  {label:38} {worst:.2e}  (item {where})  "
+                                      "per_item": per_item}
+            print(f"  mlx {mode:12} vs hf {mode:12}: {worst:.2e}  (item {where})  "
                   + " ".join(f"{d:.1e}" for d in per_item))
 
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as f:
-        json.dump({"model_id": args.model_id, "device": device, "items": items,
-                   "runs": runs, "deltas": summary}, f, indent=1)
+        json.dump({"model_id": args.model_id, "device": device,
+                   "versions": versions(), "lang": args.lang,
+                   "items": items, "runs": runs, "deltas": summary}, f, indent=1)
     print(f"\nécrit {os.path.relpath(args.out, ROOT)}")
 
 
