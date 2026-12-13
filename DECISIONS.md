@@ -123,6 +123,39 @@ seuils (κ ≥ 0,60 ; fuite ≤ 0,25 ; couverture appariée 0,80), hypothèses d
 Empreinte : `PREREGISTRATION.sha256`. Toute modification ultérieure va dans §12 du
 protocole et ici, jamais en réécrivant le texte gelé.
 
+**Amendé le même jour, avant tout run** (§12) : ajout du §6.2 (pilote de 50 items
+pour estimer π, exclu des analyses primaires, analyse principale à n = 121) et
+passage du §6.1 de l'hypothèse à la mesure sur la corrélation intra-passage.
+Nouvelle empreinte : `de00355c…`. Aucun résultat de modèle n'existait au moment de
+l'amendement.
+
+## 2026-12-13 — Regroupement par passage : vérifié
+
+Belebele a bien 900 questions pour 488 passages (412 passages portent 2 questions,
+76 en portent une). Vérification sur nos données : **400/400** items de l'échantillon
+et **171/171** items du benchmark ont un passage distinct, parce que
+`data/prepare_belebele.py` tire un item par `link`.
+
+Conséquence : les items sont indépendants ici, l'approximation de puissance n'est pas
+biaisée. Le code a quand même été rendu robuste au cas contraire :
+`paired_bootstrap_ci` et `bootstrap_clcd` acceptent des grappes, tous les
+rééchantillonnages passent `link`, et `test_one_item_per_passage` échoue si un futur
+échantillon introduit plusieurs items par passage.
+
+## 2026-12-13 — Identité, licence, anonymisation
+
+- Identité déclarée **une seule fois**, dans `CITATION.cff` : nom, prénom,
+  « Université de Bordeaux, LaBRI (CNRS UMR 5800) ».
+- La mention de copyright figure dans `data/README.md` et `data/DATASET_CARD.md`,
+  parce que CC BY-SA l'exige dans le fichier distribué.
+- `scripts/anonymize.sh` produit `submission/anonymous/` : copie le manuscrit et les
+  fiches, remplace nom, affiliation, courriels et chemins personnels, réduit le
+  fichier d'anthologie aux 43 entrées citées (6 Mo → 36 Ko), puis **relit la copie et
+  échoue** s'il reste un identifiant. Il refuse aussi de tourner tant que
+  `CITATION.cff` porte le placeholder, et si les fiches ne portent pas le même nom.
+- Vérifié en conditions réelles avec une identité factice, puis remis en attente du
+  nom réel : je ne connais pas le nom de l'auteur et ne l'invente pas.
+
 ## Déviations par rapport au pré-enregistrement
 
 Aucune : le pré-enregistrement n'est pas encore gelé.

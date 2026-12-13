@@ -25,7 +25,12 @@ que les 900 items sont strictement parallèles entre elles.
 **LINGUAFIDE-QA est une œuvre dérivée de Belebele et est donc distribuée sous
 CC BY-SA 4.0**, conformément à la clause de partage à l'identique.
 
-© 2026 — auteur du projet (nom à compléter avant toute publication du jeu).
+© 2026 ⟨NOM PRÉNOM⟩, Université de Bordeaux, LaBRI (CNRS UMR 5800). Voir
+`CITATION.cff` à la racine du dépôt.
+
+Cette mention nominative vit dans le dépôt et dans la fiche du jeu. Elle est retirée
+de la version soumise : la revue ARR est en double aveugle, et `scripts/anonymize.sh`
+produit l'archive anonymisée à partir de ce fichier.
 
 ### Modifications apportées à l'œuvre d'origine
 

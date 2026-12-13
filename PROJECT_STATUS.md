@@ -22,7 +22,10 @@ Le projet est prêt à entrer en P1 (installation) sur la machine du porteur de 
 | Manuscrit | compile-squelette ; résultats, discussion, conclusion **vidés** | `paper/sections/` |
 | Bibliographie | 43 entrées ACL extraites de l'anthologie + 7 hors ACL vérifiées | `paper/references.bib` |
 | Licence des données | CC BY-SA 4.0, attribution et modifications | `data/README.md` |
-| Pré-enregistrement | gelé, seuils figés, puissance détaillée | `PREREGISTRATION.sha256` |
+| Pré-enregistrement | gelé, seuils figés, puissance détaillée, pilote exclu | `PREREGISTRATION.sha256` |
+| Partage pilote / principal | 50 / 121, graine `20270105` | `data/metadata/pilot_split.json` |
+| Identité | dans `CITATION.cff` uniquement ; nom réel encore à saisir | `CITATION.cff` |
+| Soumission anonyme | script prêt et testé | `scripts/anonymize.sh` |
 
 Les chiffres ci-dessus ont été obtenus **par exécution** dans cette session, pas
 recopiés de la session précédente. Ils reproduisent exactement ceux de l'archive

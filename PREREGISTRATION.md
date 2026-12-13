@@ -133,23 +133,60 @@ langue, premier modèle du palier A) avant le run principal ; le tableau sera
 recalculé et la valeur mesurée publiée dans l'article. Si la discordance mesurée
 dépasse 0,40, le tableau est étendu — α et la puissance visée ne bougent pas.
 
-**Limite de l'approximation.** Elle ignore la corrélation entre items d'un même
-passage. Elle est faible ici : un seul item est retenu par passage FLORES. La
-corrélation entre langues, elle, est précisément ce que l'appariement exploite.
+**Corrélation intra-passage : mesurée, pas supposée.** Belebele contient 900
+questions pour 488 passages (412 passages portent 2 questions, 76 en portent une),
+donc deux items peuvent partager un passage. Vérification faite sur nos données :
+
+| Jeu | items | passages distincts |
+|---|---|---|
+| Belebele complet (`eng_Latn`) | 900 | 488 |
+| échantillon | 400 | **400** |
+| LINGUAFIDE-QA | 171 | **171** |
+
+L'échantillonnage retient **un item par passage** (`data/prepare_belebele.py`), donc
+les items sont indépendants ici et l'approximation n'est pas biaisée par le
+regroupement. Ce n'est pas une hypothèse laissée implicite : le test
+`test_one_item_per_passage` échoue si un futur échantillon introduit plusieurs items
+par passage. Le bootstrap rééchantillonne de toute façon **par passage** (`link`) et
+non par item, si bien que les intervalles restent valides dans les deux cas.
 
 | n items | discordance π | plus petit δ détectable (α = 0,05) | après Holm/10 |
 |---|---|---|---|
-| 171 | 10 % | 6,7 pts | 8,7 pts |
+| **121** (analyse principale) | 20 % | **11,3 pts** | 14,6 pts |
+| 121 | 30 % | 13,8 pts | 17,9 pts |
+| 171 (benchmark entier) | 10 % | 6,7 pts | 8,7 pts |
 | 171 | 20 % | 9,5 pts | 12,4 pts |
 | 171 | 30 % | 11,7 pts | 15,1 pts |
-| 171 | 40 % | 13,5 pts | 17,5 pts |
-| 380 | 20 % | 6,4 pts | 8,3 pts |
-| 855 | 20 % | 4,3 pts | 5,6 pts |
+| 380 (palier B attendu) | 20 % | 6,4 pts | 8,3 pts |
+| 855 (palier B maximal) | 20 % | 4,3 pts | 5,6 pts |
 
 Conséquence assumée : au palier A, seuls les écarts de précision **supérieurs à
-~10 points** sont détectables. Les écarts plus fins seront rapportés avec leur
-intervalle et **ne seront pas interprétés comme des absences d'effet**. C'est un
-argument explicite en faveur du palier B.
+~11 points** sont détectables, parce que le pilote retire 50 items (§6.2). Les écarts
+plus fins seront rapportés avec leur intervalle et **ne seront pas interprétés comme
+des absences d'effet**. C'est un argument explicite en faveur du palier B.
+
+### 6.2 Pilote d'estimation de π, et son exclusion
+
+Le taux de discordance π n'est pas connu avant les runs. Il est donc estimé sur un
+**pilote**, puis le pilote est **retiré de toutes les analyses primaires** : une
+étude ne peut pas être dimensionnée sur les mêmes données qui la testent.
+
+| Élément | Valeur |
+|---|---|
+| Taille | 50 items sur 171 |
+| Tirage | aléatoire simple, graine `20270105`, fixé avant tout run |
+| Fichier | `data/metadata/pilot_split.json` (liste des items pilote et principaux) |
+| Calcul de π | discordance entre paires de langues sur les 50 items, premier modèle du palier A |
+| Analyse principale | les **121** items restants, jamais les 171 |
+| Réintégration | possible uniquement avec `BENCH_INCLUDE_PILOT=1`, pour analyser le pilote lui-même |
+
+Le pilote ne sert qu'à cela : il ne fournit aucun résultat publié, et aucune
+hypothèse n'est évaluée dessus. Les 50 items sont conservés dans le jeu distribué
+(ils restent utiles à d'autres), mais exclus de nos analyses.
+
+**Coût assumé.** Passer de 171 à 121 items fait monter le plus petit écart détectable
+de 9,5 à 11,3 points à π = 20 %. C'est le prix de l'indépendance entre le
+dimensionnement et le test.
 
 ## 7. Règles de décision
 
@@ -227,6 +264,7 @@ conclusion principale.
 
 ## 12. Journal des déviations
 
-| Date | Déviation | Raison |
+| Date | Amendement | Raison |
 |---|---|---|
-| — | — | — |
+| 2026-12-13 | §6.2 ajouté : pilote de 50 items pour estimer π, exclu des analyses primaires ; tableau de puissance recalculé à n = 121 | demande du porteur de projet. **Avant tout run** : aucune donnée de modèle n'existe, aucun résultat n'a été vu. Le coût en puissance est documenté au §6.2 |
+| 2026-12-13 | §6.1 : la justification « un seul item par passage » passe du statut d'hypothèse à celui de fait mesuré (400/400 et 171/171), et le bootstrap est rééchantillonné par passage | vérification demandée par le porteur de projet. Aucun changement de méthode : le code faisait déjà un item par passage, et la correction rend l'intervalle valide même si cela changeait |

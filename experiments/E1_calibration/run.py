@@ -32,7 +32,7 @@ def main() -> None:
             if len(d["gold"]) == 0:
                 continue
             p_gold = d["probs"][np.arange(len(d["gold"])), d["gold"]]
-            ci = cluster_bootstrap_ci(d["correct"], np.arange(len(d["correct"])))
+            ci = cluster_bootstrap_ci(d["correct"], d["link"])
             rows.append({
                 "model": model, "language": lang, "language_name": LANG_NAME[lang],
                 "n": int(len(d["correct"])),

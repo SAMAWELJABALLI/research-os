@@ -1,7 +1,11 @@
 """Statistical utilities: paired bootstrap, cluster bootstrap, McNemar, Holm.
 
-All resampling is done over *items* (not observations), which preserves the pairing
-between languages and respects the dependence structure induced by shared passages.
+Resampling units are explicit. `paired_bootstrap_ci` and `cluster_bootstrap_ci` both
+accept a `clusters` argument; when given, whole clusters are resampled and every
+observation of a drawn cluster is kept. This is what makes the intervals valid when
+several items share a passage (Belebele has 900 questions over 488 passages). In
+LINGUAFIDE-QA one item is kept per passage, so the two modes coincide there — but
+the clustering is still passed, so the intervals stay correct if the sample changes.
 """
 from __future__ import annotations
 
@@ -9,17 +13,31 @@ import numpy as np
 
 
 def paired_bootstrap_ci(a: np.ndarray, b: np.ndarray, n_boot: int = 5000, seed: int = 0,
-                        statistic=None) -> dict:
-    """Bootstrap CI for statistic(a) - statistic(b) with items resampled jointly."""
+                        statistic=None, clusters: np.ndarray | None = None) -> dict:
+    """Bootstrap CI for statistic(a) - statistic(b), resampling items or clusters.
+
+    `a` and `b` are paired observation by observation. If `clusters` is given, the
+    unit of resampling is the cluster, which keeps `a` and `b` paired and accounts
+    for the correlation between observations that share a cluster.
+    """
     a, b = np.asarray(a, float), np.asarray(b, float)
     assert len(a) == len(b)
     stat = statistic or np.mean
     n = len(a)
     rng = np.random.default_rng(seed)
     obs = stat(a) - stat(b)
+    if clusters is not None:
+        clusters = np.asarray(clusters)
+        assert len(clusters) == n
+        uniq = np.unique(clusters)
+        idx_by_cluster = {c: np.where(clusters == c)[0] for c in uniq}
+        draws = [np.concatenate([idx_by_cluster[c] for c in
+                                 rng.choice(uniq, len(uniq), replace=True)])
+                 for _ in range(n_boot)]
+    else:
+        draws = [rng.integers(0, n, n) for _ in range(n_boot)]
     diffs = np.empty(n_boot)
-    for i in range(n_boot):
-        idx = rng.integers(0, n, n)
+    for i, idx in enumerate(draws):
         diffs[i] = stat(a[idx]) - stat(b[idx])
     return {
         "estimate": float(obs),
@@ -32,6 +50,7 @@ def paired_bootstrap_ci(a: np.ndarray, b: np.ndarray, n_boot: int = 5000, seed: 
 
 def cluster_bootstrap_ci(values: np.ndarray, clusters: np.ndarray, n_boot: int = 5000,
                          seed: int = 0, statistic=None) -> dict:
+    """Bootstrap CI for a single statistic, resampling whole clusters."""
     stat = statistic or np.mean
     values = np.asarray(values, float)
     uniq = np.unique(clusters)

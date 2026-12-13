@@ -73,13 +73,27 @@ def answer_agreement_pattern(preds: dict[str, np.ndarray], correct: dict[str, np
 
 
 def bootstrap_clcd(values_by_language: dict[str, np.ndarray], n_boot: int = 2000,
-                   seed: int = 0) -> dict:
+                   seed: int = 0, clusters: np.ndarray | None = None) -> dict:
+    """Bootstrap CI for CLCD, resampling items or whole clusters.
+
+    CLCD is computed per item first, then averaged; resampling the per-item values
+    in clusters keeps the correlation between items that share a passage.
+    """
     langs = sorted(values_by_language)
     mats = np.stack([values_by_language[l] for l in langs], axis=1)
     per_item = np.array([clcd_item(row) for row in mats])
     rng = np.random.default_rng(seed)
     n = len(per_item)
-    boots = np.array([per_item[rng.integers(0, n, n)].mean() for _ in range(n_boot)])
+    if clusters is not None:
+        clusters = np.asarray(clusters)
+        uniq = np.unique(clusters)
+        idx_by_cluster = {c: np.where(clusters == c)[0] for c in uniq}
+        boots = np.array([
+            per_item[np.concatenate([idx_by_cluster[c] for c in
+                                     rng.choice(uniq, len(uniq), replace=True)])].mean()
+            for _ in range(n_boot)])
+    else:
+        boots = np.array([per_item[rng.integers(0, n, n)].mean() for _ in range(n_boot)])
     return {
         "estimate": float(per_item.mean()),
         "ci_low": float(np.percentile(boots, 2.5)),

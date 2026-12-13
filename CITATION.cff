@@ -1,0 +1,22 @@
+# Métadonnées de citation du dépôt et du jeu de données.
+#
+# À COMPLÉTER : remplacer NOM et PRÉNOM ci-dessous. C'est la seule source de
+# l'identité de l'auteur dans le dépôt ; data/README.md, data/DATASET_CARD.md et
+# scripts/anonymize.sh la lisent ici (ou la répètent à l'identique).
+# Tant que NOM vaut littéralement "NOM", scripts/anonymize.sh refuse de produire
+# une archive de soumission.
+cff-version: 1.2.0
+message: "Si vous utilisez LINGUAFIDE-QA, citez ce dépôt et Belebele (Bandarkar et al., 2024)."
+title: "LINGUAFIDE-QA: a controlled evidence-sufficiency extension of Belebele"
+abstract: >-
+  Jeu dérivé de Belebele pour tester si les grands modèles multilingues
+  s'abstiennent lorsque la preuve nécessaire à la réponse est retirée du passage.
+  Cinq langues, trois conditions, conception entièrement appariée.
+type: dataset
+authors:
+  - family-names: "NOM"
+    given-names: "PRÉNOM"
+    affiliation: "Université de Bordeaux, LaBRI (CNRS UMR 5800)"
+license: CC-BY-SA-4.0
+version: 0.1.0
+date-released: "2026-12-13"

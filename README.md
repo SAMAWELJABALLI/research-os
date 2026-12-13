@@ -27,7 +27,7 @@ src/              bibliothèques : inférence, métriques, prédiction sélectiv
 experiments/      E1–E6, un script par expérience
 data/             acquisition, construction, validation, interface d'annotation
 tests/            12 tests, dont l'invariance de la proposition
-scripts/          audit machine, veille des dates ARR, figures, tables, puissance
+scripts/          audit machine, veille ARR, figures, tables, puissance, anonymisation
 research/         revue de littérature, analyse de nouveauté, protocole v0
 docs/             comptes rendus et plans
 prior_work/       note de provenance des fichiers récupérés de l'archive

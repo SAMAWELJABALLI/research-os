@@ -73,7 +73,7 @@ def main() -> None:
             bb = B["abstained"][:n]
             unsup = ~bb
             conf_unsup = B["confidence"][:n][unsup]
-            ci_ab = cluster_bootstrap_ci(bb.astype(float), np.arange(n))
+            ci_ab = cluster_bootstrap_ci(bb.astype(float), B["link"][:n])
             # AUROC over pooled A/B with P(abstain) = prob of the fifth option.
             p_abst = np.concatenate([A["probs"][:n, 4], B["probs"][:n, 4]])
             label = np.concatenate([np.zeros(n), np.ones(n)])

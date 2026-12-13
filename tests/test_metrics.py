@@ -142,3 +142,51 @@ def test_validation_report_matches_data():
                   if r["condition"] == "A" and not r["evidence_sentences"]}
     assert rep["n_invalid_pairs"] == len(no_removal)
     assert {tuple(x) for x in rep["invalid_pairs"]} == no_removal
+
+
+def test_one_item_per_passage():
+    """Belebele has 900 questions over 488 passages, so clustering is possible in
+    general. LINGUAFIDE-QA keeps one item per passage; if that ever changes, the
+    bootstrap unit must change with it, so the invariant is asserted here."""
+    path = os.path.join(ROOT, "data", "linguafide_qa", "linguafide_qa.jsonl")
+    if not os.path.exists(path):
+        return
+    recs = [json.loads(l) for l in open(path, encoding="utf-8")]
+    links = {r["item_id"]: r["link"] for r in recs}
+    assert len(links) == len({v for v in links.values()}), "plusieurs items par passage"
+
+
+def test_cluster_bootstrap_widens_ci():
+    """Two observations per cluster, perfectly correlated within cluster: the
+    cluster bootstrap must give a wider interval than the item-level one."""
+    import numpy as np
+
+    from src.statistics.inference import cluster_bootstrap_ci
+
+    rng = np.random.default_rng(0)
+    n_clusters = 80
+    cluster_vals = rng.integers(0, 2, n_clusters).astype(float)
+    values = np.repeat(cluster_vals, 2)
+    clusters = np.repeat(np.arange(n_clusters), 2)
+
+    item = cluster_bootstrap_ci(values, np.arange(len(values)), n_boot=2000, seed=1)
+    clus = cluster_bootstrap_ci(values, clusters, n_boot=2000, seed=1)
+    assert item["estimate"] == clus["estimate"]
+    assert (clus["ci_high"] - clus["ci_low"]) > (item["ci_high"] - item["ci_low"])
+
+
+def test_pilot_split_disjoint():
+    """Le pilote qui estime pi doit être disjoint de l'analyse principale."""
+    import json
+
+    from src.metrics import loader
+
+    if not os.path.exists(loader.PILOT_SPLIT):
+        return
+    with open(loader.PILOT_SPLIT, encoding="utf-8") as f:
+        d = json.load(f)
+    pilot, main = set(d["pilot_item_ids"]), set(d["main_item_ids"])
+    assert not (pilot & main)
+    assert d["n_main"] == len(main) and d["n_pilot"] == len(pilot)
+    if not loader.INCLUDE_PILOT:
+        assert loader.main_item_ids() == main

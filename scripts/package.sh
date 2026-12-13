@@ -3,13 +3,16 @@
 #
 #   bash scripts/package.sh
 #
-# Produces POLYLENS_ACL2027_Submission_Package.zip in the repository root, extracts it
-# into a clean temporary directory, checks that the manuscript source, the compiled PDF,
-# the data scripts and the result tables are all present, and prints the SHA-256.
+# Produces LINGUAFIDE_ACL2027_Package.zip in the repository root, extracts it into a
+# clean temporary directory, checks that the manuscript source, the compiled PDF, the
+# data scripts and the result tables are all present, and prints the SHA-256.
+#
+# This is the named release archive. For the double-blind submission, use
+# scripts/anonymize.sh, which strips the identity and verifies that nothing remains.
 set -u
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
-NAME="POLYLENS_ACL2027_Submission_Package"
+NAME="LINGUAFIDE_ACL2027_Package"
 OUT="${ROOT}/${NAME}.zip"
 
 rm -f "$OUT"
@@ -17,11 +20,15 @@ zip -r -q "$OUT" . \
   -x ".git/*" \
   -x "*/__pycache__/*" -x "*.pyc" \
   -x "data/raw/*" \
+  -x "submission/*" -x "archive_events/*" -x "prior_work/*" \
   -x ".pytest_cache/*" \
   -x "paper/*.aux" -x "paper/*.log" -x "paper/*.out" -x "paper/*.blg" \
   -x "paper/*.bbl" -x "paper/*.fls" -x "paper/*.fdb_latexmk" -x "paper/*.synctex.gz" \
   -x "*.zip"
 
+if grep -q 'family-names: "NOM"' CITATION.cff 2>/dev/null; then
+  echo "avertissement : CITATION.cff contient encore le placeholder NOM" >&2
+fi
 echo "archive: $OUT"
 ls -lh "$OUT"
 
@@ -35,7 +42,6 @@ for f in \
   paper/references.bib \
   paper/main.pdf \
   README.md \
-  LICENSE \
   CITATION.cff \
   requirements.txt \
   PROJECT_STATUS.md \
@@ -43,7 +49,11 @@ for f in \
   data/prepare_belebele.py \
   data/construct_linguafide_qa.py \
   data/validate_data.py \
-  data/LINGUAFIDE_QA_DATASET_CARD.md \
+  data/DATASET_CARD.md \
+  data/README.md \
+  data/metadata/pilot_split.json \
+  PREREGISTRATION.md \
+  PREREGISTRATION.sha256 \
   src/inference/run.py \
   scripts/make_tables.py \
   scripts/make_figures.py \

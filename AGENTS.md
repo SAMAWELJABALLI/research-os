@@ -26,7 +26,11 @@ purgé de ses résultats non obtenus, aucune expérience lancée. Voir
 5. Toute installation, tout téléchargement > 5 Go, tout run > 1 h : accord préalable.
 6. Un résultat non commité et non poussé n'existe pas (le sandbox précédent a été
    détruit avec 488 lignes de résultats).
-7. Le nom est arrêté : **LINGUAFIDE** (système) et **LINGUAFIDE-QA** (benchmark),
+7. L'identité de l'auteur est déclarée **une seule fois**, dans `CITATION.cff`. Les
+   fiches la répètent à l'identique (CC BY-SA l'exige) ; `scripts/anonymize.sh` refuse
+   de produire l'archive de soumission si les deux divergent. Ne jamais écrire le nom
+   ailleurs : ni dans le manuscrit, ni dans le code, ni dans les résultats.
+8. Le nom est arrêté : **LINGUAFIDE** (système) et **LINGUAFIDE-QA** (benchmark),
    validé le 2026-12-13. Ne pas l'écrire sous une autre forme ; les macros `\sys` et
    `\bench` de `paper/main.tex` sont la seule source.
 8. Le pré-enregistrement (`PREREGISTRATION.md`) est gelé avant le premier run. Toute
@@ -54,6 +58,9 @@ purgé de ses résultats non obtenus, aucune expérience lancée. Voir
 - `PREREGISTRATION.md` — protocole, deux paliers de calcul.
 - `docs/05_verification_nom.md` — vérification du nom, limites de la vérification.
 - `data/README.md` — attribution et licence (CC BY-SA 4.0), modifications apportées.
+- `CITATION.cff` — identité de l'auteur, unique source.
+- `PREREGISTRATION.md` + `PREREGISTRATION.sha256` — protocole gelé ; tout changement
+  passe par le §12 et une nouvelle empreinte.
 
 ## Commandes de contrôle
 
@@ -63,6 +70,8 @@ python3 data/validate_data.py              # rapport de validation
 python3 scripts/check_arr_dates.py --after "January 2027"
 python3 scripts/power_analysis.py          # différences détectables
 python3 scripts/check_manuscript.py        # refs, citations, placeholders
+python3 scripts/make_pilot_split.py        # pilote 50 / principal 121, graine fixe
+bash scripts/anonymize.sh                  # archive de soumission anonymisée
 python3 scripts/build_bib.py --anthology /tmp/anthology.bib  # 43 entrées ACL
 ```
 

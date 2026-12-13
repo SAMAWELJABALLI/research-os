@@ -8,6 +8,16 @@
 CC BY-SA 4.0**, la licence de la source. L'attribution, la liste complète des
 modifications et les instructions de vérification sont dans `data/README.md`.
 
+## Licence et attribution
+
+Œuvre dérivée de Belebele, distribuée sous **CC BY-SA 4.0**.
+
+© 2026 ⟨NOM PRÉNOM⟩, Université de Bordeaux, LaBRI (CNRS UMR 5800). Métadonnées
+complètes dans `CITATION.cff`.
+
+Cette mention nominative figure dans le dépôt et dans la fiche ; elle est retirée de
+la version soumise par `scripts/anonymize.sh` (revue ARR en double aveugle).
+
 ## Overview
 
 LINGUAFIDE-QA is a controlled extension of the Belebele reading-comprehension benchmark
