@@ -1,0 +1,61 @@
+\documentclass[11pt]{article}
+
+% ARR / ACL 2027 submission. For the anonymised review version keep [review];
+% replace with \usepackage{acl} for the camera-ready.
+\usepackage[review]{acl}
+
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{threeparttable}
+
+\setlist[itemize]{leftmargin=1.2em,topsep=2pt,itemsep=1pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.4em,topsep=2pt,itemsep=1pt,parsep=0pt}
+
+% Nom du système et du benchmark : NON ARRÊTÉ au 2026-12-13.
+% POLYLENS a été rejeté (collision académique, voir docs/05_verification_nom.md).
+% Remplacer les deux macros ci-dessous en une seule passe, partout à la fois.
+\newcommand{\sys}{\textsc{TBD}}
+\newcommand{\bench}{\textsc{TBD-QA}}
+\newcommand{\TODO}[1]{\textbf{[TODO: #1]}}
+\newcommand{\clcd}{\mathrm{CLCD}}
+\newcommand{\eg}{e.g.}
+\newcommand{\ie}{i.e.}
+
+\title{One Question, Many Lenses: Cross-Lingual Confidence Consistency\\and Selective Prediction in Multilingual LLMs}
+
+\author{Anonymous ACL submission}
+
+\begin{document}
+\maketitle
+
+\input{sections/00_abstract}
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_problem_setup}
+\input{sections/04_benchmark}
+\input{sections/05_setup}
+\input{sections/06_results}
+\input{sections/07_discussion}
+\input{sections/08_limitations}
+\input{sections/09_conclusion}
+
+\input{sections/10_ethics}
+
+\bibliography{references}
+\bibliographystyle{acl_natbib}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}

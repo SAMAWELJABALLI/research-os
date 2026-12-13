@@ -1,0 +1,44 @@
+# PROJECT_STATUS
+
+Dernière mise à jour : 2026-12-13 (session 2, après reprise de l'archive).
+
+## Phase
+
+**Données reconstruites et vérifiées. Manuscrit purgé de ses résultats non obtenus.
+Aucune expérience exécutée. Aucun modèle installé.**
+
+Le projet est prêt à entrer en P1 (installation) sur la machine du porteur de projet.
+
+## Ce qui est vrai aujourd'hui, et vérifiable
+
+| Élément | État | Preuve |
+|---|---|---|
+| Données brutes Belebele, 5 langues | présentes, empreintes figées | `data/metadata/checksums.sha256` |
+| Alignement 5 langues | 900 clés identiques, position dorée identique à 100 % | `data/metadata/belebele_alignment_report.json` |
+| Benchmark dérivé | 400 → 296 → **171 items**, **2 565 enregistrements** | `data/clasp_qa/clasp_qa_stats.json` |
+| Validation de la construction | 0 erreur de reconstruction, 8 paires invalides, 99,88 % sous 0,5 de fuite | `data/metadata/clasp_qa_validation.json` |
+| Échantillon d'annotation | 200 paires (40 par langue), versions A et B | `data/annotation_sample.jsonl` |
+| Tests | **12 passent** | `python3 -m pytest tests -q` |
+| Manuscrit | compile-squelette ; résultats, discussion, conclusion **vidés** | `paper/sections/` |
+
+Les chiffres ci-dessus ont été obtenus **par exécution** dans cette session, pas
+recopiés de la session précédente. Ils reproduisent exactement ceux de l'archive
+(171 items, 2 565 enregistrements, 62 % d'accord inter-langues sur la suppression,
+8 paires sans suppression).
+
+## Ce qui n'existe pas
+
+- **Aucun résultat de modèle.** `results/raw/` est vide : les sorties de la session
+  précédente ont disparu avec le sandbox.
+- **Aucune validation humaine** de la condition B.
+- **Aucun nom arrêté** pour le système et le benchmark (POLYLENS rejeté).
+- **Aucune date officielle** pour le cycle ARR visé.
+- Pas de `requirements.txt` ni d'environnement gelé : ils seront produits en P1 sur
+  la machine cible, pas ici.
+
+## Prochaine action
+
+1. Porteur de projet : `bash scripts/audit_mac.sh` → sortie transmise.
+2. Porteur de projet : valider ou refuser le nom (`docs/05_verification_nom.md`).
+3. Porteur de projet : créer le dépôt privé, puis pousser.
+4. Ensuite : P1 (installation), P2 (squelette), P3 (gel du pré-enregistrement).

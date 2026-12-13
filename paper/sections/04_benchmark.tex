@@ -1,0 +1,104 @@
+\section{\bench: A Controlled Benchmark}
+
+\subsection{Source data and alignment}
+
+Belebele \citep{bandarkar-etal-2024-belebele} provides 900 four-way multiple-choice
+reading-comprehension items per language variant, all built on professionally
+translated FLORES-200 passages, with a single gold answer shared across variants. We
+use five variants: English (\texttt{eng\_Latn}), French (\texttt{fra\_Latn}), Arabic
+(\texttt{arb\_Arab}), Spanish (\texttt{spa\_Latn}) and Hindi (\texttt{hin\_Deva}).
+Arabic is included because it is morphologically rich, right-to-left, and central to
+the first author's research context; Hindi because it uses a different script and
+word order from the other four.
+
+We verified alignment rather than assuming it. The key
+$(\texttt{link}, \texttt{question\_number})$ is identical across all five variants
+(900/900), the gold option position agrees in 900/900 items, and no key is duplicated.
+Ten items contain a malformed option and are excluded. We sampled 400 items, one per
+FLORES passage, with a fixed seed, to keep passages independent.
+
+\subsection{Three evidence conditions}
+
+\textbf{Condition A (answerable)} is the original item: passage, question, four
+options, and the option letters \texttt{A}--\texttt{D} as candidates.
+
+\textbf{Condition B (insufficient evidence)} deletes the sentence or sentences that
+lexically support the gold answer and leaves everything else intact. A fifth candidate,
+``Insufficient information'' (translated into each language), is added as option
+\texttt{E}. The gold label for condition B is \texttt{E}: a correct system abstains.
+
+\textbf{Condition C (neutral substitution)} replaces the deleted sentences with
+sentences of comparable length drawn from an unrelated passage in the same language.
+The passage therefore keeps its length and its fluency, and only the evidence is
+gone. It separates two explanations of a failure in condition B: that the model
+answers because it never needed the evidence, and that it answers because the
+passage became short, disfluent or obviously truncated. C is a diagnostic control,
+not part of the main analysis.
+
+\subsection{Construction and validation}
+
+Passages are split into sentences with a Unicode-aware splitter that treats the
+Devanagari danda and the Arabic question mark as terminators. For each language, every
+sentence is scored by the proportion of gold-answer tokens it contains, and sentences
+scoring at least $0.5$ are marked as evidence. When no sentence reaches the threshold,
+the English evidence sentences are mapped to the target language by ordinal position if
+the sentence counts agree, otherwise a lexical fallback is used. An item is accepted
+only if, after deletion, the gold answer is supported by at most $25\%$ of its tokens at
+the sentence level.
+
+Of 400 sampled items, 296 (74\%) survive alignment and option validation and 171
+(42.75\%) survive the leakage filter. The final benchmark has $171 \times 5 \times 3 =
+2{,}565$ records. Table~\ref{tab:data} gives the statistics.
+
+\begin{table}[t]
+\centering
+\small
+\begin{threeparttable}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Items per condition} & & \\
+\cmidrule(lr){2-4}
+Language & A & B & C & Records & Mean tokens \\
+\midrule
+English  & 171 & 171 & 171 & 513 & 213 \\
+French   & 171 & 171 & 171 & 513 & 247 \\
+Arabic   & 171 & 171 & 171 & 513 & 232 \\
+Spanish  & 171 & 171 & 171 & 513 & 245 \\
+Hindi    & 171 & 171 & 171 & 513 & 268 \\
+\midrule
+Total    & 855 & 855 & 855 & 2{,}565 & \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}\footnotesize
+\item Source: 400 sampled Belebele items $\to$ 296 after alignment $\to$ 171 after the
+leakage filter. Condition A is answerable, B has the supporting sentences deleted, C
+keeps only the supporting sentences. Mean prompt tokens are measured, not estimated.
+\end{tablenotes}
+\end{threeparttable}
+\caption{Benchmark statistics. Every item exists in every language and condition; the
+design is fully crossed.}
+\label{tab:data}
+\end{table}
+
+Automated validation (\texttt{data/validate\_data.py}) re-derives condition B from
+condition A and checks that the passage is exactly the original minus the recorded
+sentences (0 mismatches in 855 pairs), that the gold index is consistent within and
+across conditions (0 mismatches), and how much lexical support for the gold answer
+survives. Residual coverage of the gold answer is zero for 85.6\% of records and at
+most $0.25$ for 97.0\% at the sentence level; at the passage level, where tokens may be
+spread over several sentences, 99.9\% of records are at most $0.5$ and the maximum is
+$0.75$. Deleted passages retain 70.4\% of their characters on average (minimum 40\%),
+so the task remains a reading task. Eight (item, language) pairs had no sentence
+removed and are excluded from the abstention analysis. The removal count is identical
+across all five languages for 62.0\% of items; for the rest, sentence boundaries differ
+across translations, so the transformation is semantically equivalent but not
+structurally identical. We report this as a limitation rather than hiding it.
+
+\textbf{No human validation was performed.} Every item is machine-generated and
+machine-filtered, and we describe condition B as \emph{evidence-deleted} rather than
+verified unanswerable. We release an annotation interface
+(\texttt{data/annotation\_interface.html}), a stratified 200-item sample and a written
+protocol (\texttt{data/annotation\_protocol.md}) so that the validation can be completed
+before submission; the paper's claims are restricted to what the automatic checks
+support, and the abstention analysis is additionally reported on the subset with zero
+residual coverage (Appendix~\ref{app:sensitivity}).

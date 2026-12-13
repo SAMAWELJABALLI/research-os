@@ -1,0 +1,53 @@
+{
+  "n_source_items": 400,
+  "n_eligible_items": 296,
+  "n_valid_items": 171,
+  "eligibility_rate": 0.74,
+  "valid_rate": 0.4275,
+  "n_records": 2565,
+  "residual_leakage_by_language": {
+    "eng_Latn": {
+      "mean": 0.03896688896688897,
+      "median": 0.0,
+      "p90": 0.25,
+      "max": 0.25
+    },
+    "fra_Latn": {
+      "mean": 0.045644106407995294,
+      "median": 0.0,
+      "p90": 0.2,
+      "max": 0.25
+    },
+    "arb_Arab": {
+      "mean": 0.023585572842998587,
+      "median": 0.0,
+      "p90": 0.14285714285714285,
+      "max": 0.25
+    },
+    "spa_Latn": {
+      "mean": 0.04097724382698476,
+      "median": 0.0,
+      "p90": 0.2,
+      "max": 0.25
+    },
+    "hin_Deva": {
+      "mean": 0.007195185766614338,
+      "median": 0.0,
+      "p90": 0.0,
+      "max": 0.25
+    }
+  },
+  "mapping_kinds": {
+    "ordinal+aug": 159,
+    "ordinal": 754,
+    "lexical_fallback": 25,
+    "ordinal_scaled": 99,
+    "ordinal_scaled+aug": 47,
+    "lexical_fallback+aug": 5
+  },
+  "conditions": [
+    "A",
+    "B",
+    "C"
+  ]
+}

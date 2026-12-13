@@ -1,41 +1,43 @@
 # research-os — environnement de recherche NLP assisté par agents
 
-État : **phase d'analyse terminée, aucune installation effectuée.** En attente de
-validation (`docs/04_decisions_a_prendre.md`).
+Projet : **cross-lingual confidence consistency and selective prediction**, benchmark
+dérivé de Belebele, 5 langues, 3 conditions. Cible : cycle ARR suivant celui de
+janvier 2027.
 
-## Par où commencer
+État : **données reconstruites et vérifiées, aucune installation, aucune expérience.**
+Nom du système non arrêté. Voir `PROJECT_STATUS.md`.
 
-1. `docs/00_compte_rendu.md` — ce que contient l'archive, ce qui a été fait, où ça
-   s'est arrêté, ce qui est vérifié, ce qui ne l'est pas, et les sept problèmes
-   détectés.
-2. `docs/01_audit_solutions_gratuites.md` — ce qui est réellement gratuit au
-   2026-12-13, avec les limites, et le budget mémoire sur 16 Go.
-3. `docs/02_architecture.md` — l'architecture proposée (quatre plans) et les
-   mécanismes anti-fabrication.
-4. `docs/03_plan_installation.md` — les phases P0–P8, commandes exactes, portes de
-   contrôle, retours arrière.
-5. `docs/04_decisions_a_prendre.md` — les six décisions qui bloquent la suite.
+## Lire dans cet ordre
 
-## Contenu du dépôt
+1. `PROJECT_STATUS.md` — où en est le projet, ce qui est vrai, ce qui manque.
+2. `DECISIONS.md` — les décisions prises et leurs conséquences.
+3. `PREREGISTRATION.md` — le protocole, à geler avant les runs.
+4. `docs/00_compte_rendu.md` — analyse de l'archive d'origine.
+5. `docs/05_verification_nom.md` — pourquoi POLYLENS est rejeté, et les candidats.
+6. `docs/01` à `docs/04` — audit des solutions gratuites, architecture, plan
+   d'installation, décisions.
+
+## Arborescence
 
 ```
-docs/                     analyse, audit, architecture, plan, décisions
-scripts/audit_mac.sh      audit lecture seule de ta machine (à lancer en premier)
-prior_work/polylens_snapshot/
-                          fichiers récupérés de la session précédente
-                          (code, données préparées non incluses, manuscrit non validé)
-archive_events/           830 événements JSON de la conversation archivée
-conversation_*.zip        archive d'origine
+paper/            manuscrit LaTeX (ACL), sections vides de résultats
+src/              bibliothèques : inférence, métriques, prédiction sélective, stats
+experiments/      E1–E6, un script par expérience
+data/             acquisition, construction, validation, interface d'annotation
+tests/            12 tests, dont l'invariance de la proposition
+scripts/          audit machine, veille des dates ARR, figures, tables, puissance
+research/         revue de littérature, analyse de nouveauté, protocole v0
+docs/             comptes rendus et plans
+prior_work/       note de provenance des fichiers récupérés de l'archive
+archive_events/   830 événements JSON de la session d'origine (ignoré par git)
 ```
 
-## Ce qui a été vérifié aujourd'hui
+## Vérifier l'état des données
 
-ACL 2027 / ARR (dates, format), huit articles de l'ACL Anthology, licences et
-révisions des quatre modèles, licence de Belebele, retrait de GitHub Models,
-maintenance du CLI OpenHands, MLX dans Ollama, modèle économique d'OpenAlex.
-Détail et sources dans `docs/00_compte_rendu.md` §6.
-
-## Ce qui n'a pas été fait, volontairement
-
-Aucune installation, aucun téléchargement, aucune modification du système. Le plan
-attend ta validation.
+```bash
+python3 data/prepare_belebele.py 400
+python3 data/construct_clasp_qa.py
+python3 data/validate_data.py
+python3 data/sample_annotation.py --per-language 40
+python3 -m pytest tests -q
+```

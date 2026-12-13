@@ -6,9 +6,13 @@ Espace de travail de conception d'un environnement de recherche NLP assisté par
 agents, pour un chercheur en NLP (Université de Bordeaux / LaBRI), sur MacBook Air
 M3, 16 Go de mémoire unifiée, budget zéro.
 
-Ce dépôt ne contient pas encore d'environnement installé : il contient l'analyse
-d'une session précédente (`archive_events/`, `prior_work/`) et la documentation de
-conception (`docs/`).
+Ce dépôt contient le projet lui-même (`paper/`, `src/`, `experiments/`, `data/`,
+`tests/`) et la documentation de conception (`docs/`). Aucun environnement Python
+n'est installé ici : les installations se font sur la machine cible, en P1.
+
+État au 2026-12-13 : données reconstruites et vérifiées par exécution, manuscrit
+purgé de ses résultats non obtenus, aucune expérience lancée. Voir
+`PROJECT_STATUS.md` et `DECISIONS.md`.
 
 ## Règles de travail non négociables
 
@@ -22,6 +26,11 @@ conception (`docs/`).
 5. Toute installation, tout téléchargement > 5 Go, tout run > 1 h : accord préalable.
 6. Un résultat non commité et non poussé n'existe pas (le sandbox précédent a été
    détruit avec 488 lignes de résultats).
+7. Aucun nom de système ou de benchmark n'est écrit avant vérification : POLYLENS a
+   été rejeté, le nom est `TBD` dans `paper/main.tex`. Voir
+   `docs/05_verification_nom.md`.
+8. Le pré-enregistrement (`PREREGISTRATION.md`) est gelé avant le premier run. Toute
+   déviation ultérieure va dans `DECISIONS.md`, jamais en réécrivant le protocole.
 
 ## Contexte technique à ne pas réapprendre
 
@@ -40,4 +49,23 @@ conception (`docs/`).
 - `docs/00_compte_rendu.md` — analyse de l'archive, état réel du projet.
 - `docs/02_architecture.md` — architecture cible et arborescence.
 - `docs/03_plan_installation.md` — phases, commandes, portes de contrôle.
-- `prior_work/polylens_snapshot/NOTICE.md` — ce qui est récupérable et ce qui est perdu.
+- `prior_work/NOTICE.md` — ce qui a été récupéré de l'archive et ce qui est perdu.
+- `DECISIONS.md` — décisions du porteur de projet et corrections de reconstruction.
+- `PREREGISTRATION.md` — protocole, deux paliers de calcul.
+- `docs/05_verification_nom.md` — vérification du nom, limites de la vérification.
+
+## Commandes de contrôle
+
+```bash
+python3 -m pytest tests -q                 # 12 tests
+python3 data/validate_data.py              # rapport de validation
+python3 scripts/check_arr_dates.py --after "January 2027"
+python3 scripts/power_analysis.py          # différences détectables
+```
+
+## Piège de reproduction
+
+`data/prepare_belebele.py` convertit `correct_answer_num` (base 1) en indice base 0.
+Sans cette conversion, `options[gold_index]` sort du tableau et toutes les mesures
+de confiance sur l'option dorée sont fausses. Le test
+`test_belebele_alignment_invariants` le détecte.

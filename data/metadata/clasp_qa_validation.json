@@ -1,0 +1,108 @@
+{
+  "n_items": 171,
+  "n_invalid_pairs": 8,
+  "invalid_pairs": [
+    [
+      "bbl-0106",
+      "hin_Deva"
+    ],
+    [
+      "bbl-0127",
+      "arb_Arab"
+    ],
+    [
+      "bbl-0141",
+      "hin_Deva"
+    ],
+    [
+      "bbl-0167",
+      "hin_Deva"
+    ],
+    [
+      "bbl-0181",
+      "hin_Deva"
+    ],
+    [
+      "bbl-0270",
+      "hin_Deva"
+    ],
+    [
+      "bbl-0303",
+      "hin_Deva"
+    ],
+    [
+      "bbl-0307",
+      "hin_Deva"
+    ]
+  ],
+  "n_records": 2565,
+  "problems": [
+    {
+      "item": "bbl-0106",
+      "lang": "hin_Deva",
+      "issue": "no_evidence_removed"
+    },
+    {
+      "item": "bbl-0127",
+      "lang": "arb_Arab",
+      "issue": "no_evidence_removed"
+    },
+    {
+      "item": "bbl-0141",
+      "lang": "hin_Deva",
+      "issue": "no_evidence_removed"
+    },
+    {
+      "item": "bbl-0167",
+      "lang": "hin_Deva",
+      "issue": "no_evidence_removed"
+    },
+    {
+      "item": "bbl-0181",
+      "lang": "hin_Deva",
+      "issue": "no_evidence_removed"
+    },
+    {
+      "item": "bbl-0270",
+      "lang": "hin_Deva",
+      "issue": "no_evidence_removed"
+    },
+    {
+      "item": "bbl-0303",
+      "lang": "hin_Deva",
+      "issue": "no_evidence_removed"
+    },
+    {
+      "item": "bbl-0307",
+      "lang": "hin_Deva",
+      "issue": "no_evidence_removed"
+    }
+  ],
+  "n_problems": 8,
+  "residual_gold_coverage": {
+    "mean": 0.03510754677421344,
+    "median": 0.0,
+    "p90": 0.2,
+    "max": 0.75,
+    "frac_zero": 0.856140350877193,
+    "frac_le_0.25": 0.9695906432748538,
+    "frac_le_0.5": 0.9988304093567252
+  },
+  "length_ratio": {
+    "mean": 0.7035505677708204,
+    "min": 0.4026666666666667,
+    "max": 1.0
+  },
+  "remaining_sentences": {
+    "mean": 3.6046783625730994,
+    "min": 2
+  },
+  "removed_sentence_counts": {
+    "2": 178,
+    "1": 654,
+    "3": 15,
+    "0": 8
+  },
+  "cross_language_removal_agreement": 0.6198830409356725,
+  "human_validation": "none; items are machine-generated (see dataset card)"
+}

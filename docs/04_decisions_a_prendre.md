@@ -1,3 +1,10 @@
+> **Décisions prises le 2026-12-13.** Ce document est conservé comme trace des
+> options proposées. Les choix effectifs sont consignés dans `DECISIONS.md`, avec
+> leurs conséquences : D1 = continuer le projet, D2 = cycle ARR suivant, D3 = API
+> gratuites en robustness check seulement, D4 = demande d'accès GPU en cours (deux
+> paliers), D5 = plan C si second annotateur sinon plan B, D6 = 3 modèles / 5
+> langues, D7 = autonomie encadrée.
+
 # Décisions à prendre avant d'installer quoi que ce soit
 
 Six décisions. Pour chacune : les options, ma recommandation, et ce que ça change
