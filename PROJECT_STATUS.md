@@ -24,7 +24,7 @@ machine : Ollama, agent, MLX, LaTeX, données, pilote.
 | Tests | **16 passent, 1 sauté** (parité des moteurs, faute de torch ici) | `uv run pytest tests -q` |
 | Environnement | Python 3.12 verrouillé, 83 paquets | `pyproject.toml`, `uv.lock` |
 | Moteurs | MLX (≤ 4B, palier A), transformers (8B, palier B), aucun résultat quantifié | `PREREGISTRATION.md` §6.5 |
-| Précision | bf16 écarté (6 points de bruit), fp16 en évaluation, critère fixé avant le run, ECE rétrogradée en descriptif | `PREREGISTRATION.md` §12.1 |
+| Précision | **fp32 décidé** : fp16 refusé (Brier 0,013-0,015 ; 3-5 % de bascules), bf16 inutilisable (12-14 %). Palier B suspendu (40 Go requis) | `PREREGISTRATION.md` §6.5, §12.2 |
 | Manuscrit | compile-squelette ; résultats, discussion, conclusion **vidés** | `paper/sections/` |
 | Bibliographie | 43 entrées ACL extraites de l'anthologie + 7 hors ACL vérifiées | `paper/references.bib` |
 | Licence des données | CC BY-SA 4.0, attribution et modifications | `data/README.md` |

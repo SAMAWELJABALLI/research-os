@@ -15,15 +15,21 @@ répertoire de travail : aucune commande hors de ce dossier sans accord explicit
   doivent s'accorder à 1e-2 près sur les probabilités, argmax identique.
 - Mémoire de pointe lue dans le moteur, budget 12 Go sur 16. Marge négative : on
   change de modèle, pas de budget.
-- Précision : bf16 s'écarte de fp32 de 6 points sur les items incertains, fp16 de 1.
-  Le critère d'adoption fait foi au §12.1 du pré-enregistrement, et se mesure avec
-  `experiments/E9_parity/run.py` (`src/metrics/precision.py`). L'ECE ne décide plus
-  rien : à n=50 elle bouge de 0,027 au p90 sous une perturbation de 5e-3. Un modèle
-  candidat passe `--candidate` (20 items, fp32 contre fp16) avant d'entrer.
+- Précision : **fp32 pour tous les runs principaux** (§6.5, amendé le 2026-12-13).
+  fp16 a été refusé par le critère du §12.1 (Brier 0,013-0,015 contre 0,002 ; 3-5 %
+  de réponses changées), bf16 est inutilisable (12-14 %). Le palier B est suspendu :
+  8B en fp32 demande 40 Go de VRAM, aucune offre gratuite n'en donne. Outils :
+  `experiments/E9_parity/run.py` (mesure), `margins.py` (marge top1−top2 des items
+  qui changent), `appendix.py` (tables LaTeX). L'ECE ne décide rien.
+- Piège documenté : le Brier top-label contient l'indicatrice de bonne réponse, donc
+  il est **discontinu** comme le taux de basculement. Un critère sur le Brier à n=100
+  teste la largeur de l'intervalle (0,017), pas un biais. Voir §12.2.
 - Embeddings liés : Qwen2.5-0.5B/1.5B n'ont pas d'attribut `lm_head` sous mlx_lm
   (la tête est `embed_tokens.as_linear`). `head_fp32_weight` gère les deux cas ;
   côté transformers, la copie fp32 ne doit jamais partager le stockage du modèle
   (`copy=True`), sinon une écriture corromprait les embeddings.
+- `src/inference/run.py` : `--dtype float32` par défaut, `--device auto` (mps si
+  disponible). Les runs du palier A passent par `scripts/run_tier_a_fp32.sh`.
 - Le runner s'arrête si les probabilités sont non finies ou si la masse des options
   s'effondre (`check_scores`), et écrit `results/logs/guard__*.json`.
 

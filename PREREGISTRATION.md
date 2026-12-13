@@ -232,29 +232,37 @@ détail d'implémentation, c'est un changement de ce qu'on mesure.
 
 | Palier | Modèles | Moteur | Précision |
 |---|---|---|---|
-| A, local (16 Go) | ≤ 4B | MLX (`mlx-lm`) | bf16 |
-| B, GPU | 8B | transformers | bf16 |
-| Sensibilité | un seul 4B, bf16 contre 4 bits | MLX | étiquetée secondaire |
+| A, local (16 Go) | 0,5B et 1,5B | MLX (`mlx-lm`) ou transformers/MPS | **fp32** |
+| B, GPU | 3B et 8B | transformers | **fp32**, sous réserve de ≥ 40 Go de VRAM |
+| Sensibilité | — | — | retirée : aucun modèle ne l'héberge |
 
 Règles :
 
-1. **Aucun résultat principal ne provient d'un modèle quantifié.** La ligne
-   « Précision : bf16, non quantifié » du §4 tient pour les deux paliers.
-2. **L'étude de sensibilité 4 bits**, si elle est menée, porte sur un seul modèle
-   4B, compare ECE et CLCD entre bf16 et 4 bits, et se présente comme un contrôle de
-   robustesse. Elle ne remplace jamais un résultat et n'entre dans aucun test
-   d'hypothèse.
+1. **Aucun résultat principal ne provient d'un modèle quantifié, en bf16 ou en
+   fp16.** Le run de décision du 2026-12-13 (§12.2) a mesuré ce que coûtent ces
+   précisions : bf16 déplace la réponse sur 12 à 14 % des items, fp16 sur 3 à 5 %,
+   et fp16 échoue au critère pré-enregistré sur les deux moteurs. La précision des
+   runs principaux est **fp32**.
+2. **L'étude de sensibilité 4 bits est retirée.** Elle portait sur un modèle 4B qui
+   n'existe plus au palier A. Si un modèle se présente, la règle reste celle du
+   §6.5 précédent : contrôle de robustesse étiqueté secondaire, jamais un résultat,
+   jamais dans un test d'hypothèse.
 3. **Les deux moteurs doivent mesurer la même chose.** `tests/test_backend_parity.py`
-   compare les probabilités des options sur 5 items d'un petit modèle : tolérance de
-   **1e-2 en valeur absolue** et argmax identique sur les 5 items. La tolérance est
-   un ordre de grandeur sous la résolution de 0,1 des métriques rapportées : en
-   dessous, l'écart ne peut déplacer aucun chiffre du papier ; au-dessus, il
-   signale une différence de moteur. Si le test échoue, aucun run n'est lancé.
+   compare les probabilités des options des deux moteurs en **fp32** : tolérance de
+   **1e-4 en valeur absolue** et argmax identique. C'est le test qui attrape un
+   défaut de code ; le test bf16 est en xfail et documente le bruit, il ne valide
+   rien. Si le test fp32 échoue, aucun run n'est lancé.
 4. **La mémoire de pointe est lue dans le moteur** (`mlx.get_peak_memory`), jamais
    estimée, et comparée à un budget de **12 Go sur 16**. Une marge négative signifie
    que le modèle ne tient pas : on change de modèle, pas de budget.
 5. **Le modèle de l'agent** (Qwen3-4B en 4 bits, §6.2 du plan d'installation) n'est
    pas concerné : il n'est pas mesuré, il écrit du code.
+6. **Le palier B est suspendu faute de matériel.** 8B en fp32 pèse 32 Go, plus les
+   activations et le cache : il faut une carte de 40 Go. Aucune offre gratuite n'en
+   fournit — Colab et Kaggle plafonnent à 16 Go. 3B en fp32 (12 Go) ne tient pas non
+   plus dans 16 Go une fois les activations comptées. L'étude couvre donc 0,5B et
+   1,5B, et cette limite est rapportée comme telle au §7 des limites, sans être
+   présentée comme un choix.
 
 ## 7. Règles de décision
 
@@ -340,6 +348,8 @@ conclusion principale.
 | 2026-12-13 | §6.3 ajouté : analyse de biais de sélection, précision en condition A sur les 171 retenus contre les 229 écartés, par langue, avec intervalles bootstrap et Holm | demande du porteur de projet : le filtrage peut retenir les items faciles. Contrôle de validité, pas un test d'hypothèse ; aucune correction des résultats principaux |
 | 2026-12-13 | §6.4 ajouté : rendement du pilote 26,1 % contre 42,7 %, **non expliqué et non investigué** | consigné comme observation à rapporter, pas comme déviation. Aucune action |
 | 2026-12-13 | §6.5 ajouté : moteur d'inférence par palier (MLX bf16 ≤ 4B, transformers bf16 pour les 8B), interdiction de résultat principal quantifié, étude de sensibilité 4 bits strictement secondaire, test de parité à 1e-2, budget mémoire de 12 Go mesuré dans le moteur | décision du porteur de projet : « ouverts, non quantifiés » était déjà au §4, le moteur ne l'était pas. Aucun run lancé à ce jour |
+| 2026-12-13 | **§6.5 amendé : précision des runs principaux = fp32.** Palier A = 0,5B et 1,5B en local, palier B (3B et 8B) suspendu faute de 40 Go gratuits. Étude 4 bits retirée | run de décision E9 du 2026-12-13 (0,5B, 100 items × 5 langues) : fp16 refusé sur les deux moteurs, bf16 à 12-14 % de réponses changées. Détail au §12.2 |
+| 2026-12-13 | **§12.2 ajouté : les critères discontinus ont décidé, les critères continus passaient.** Marge top1 − top2 mesurée sur les items qui changent d'argmax. Leçon consignée pour les études futures, **aucune application rétroactive** : fp16 reste refusé | demande du porteur de projet après le run de décision |
 | 2026-12-13 | **§12.1.1 : n passe de 50 à 100 items par langue** pour le run de décision, seuils inchangés. Les 100 sont tirés au sort (graine 20261213) parmi les 171 items retenus du benchmark, donc chevauchement total avec l'analyse principale, accepté et écrit : c'est une étude de méthode, pas un test d'hypothèse | mesure de faisabilité avant le run : à n=50, la largeur de l'IC du Brier consomme 65 à 90 % du seuil de 0,002 (borne supérieure médiane 0,0013, p90 0,0018) ; à n=100 elle tombe à 45-65 % (médiane 0,0009, p90 0,0013). Le critère de confiance garde sa marge dans les deux cas (p90 0,0021 contre 0,005). Aucun run de décision lancé à ce jour |
 | 2026-12-13 | **§12.1 : critère d'adoption de fp16, fixé avant tout run de décision.** fp16 est adopté si, en appariant item par item et par langue : \|Δconf\| moyen < 0,005 ; différentiel de biais entre toute paire de langues < 0,005 ; \|ΔBrier top-label\| < 0,002 par langue et par paire ; ≤ 2 % d'argmax changés. IC bootstrap à 95 % sur chaque quantité, adoption si les bornes supérieures respectent les seuils. L'ECE devient descriptif avec IC, en annexe de précision : on ne décide plus dessus | décision du porteur de projet, après la mesure du bruit bf16 (6,2 points sur les items incertains contre 0,9 pour fp16) et une simulation montrant que l'ECE à n=50 déplace de 0,027 au p90 sous une perturbation de 5e-3, toutes variantes de découpage. Le critère par ECE aurait rejeté fp16 pour une raison de granularité. **Aucun run lancé à ce jour ; §6.5 n'est pas encore amendé** |
 
@@ -436,3 +446,64 @@ reproductible.
 **Ce que cet amendement ne fait pas.** Il ne change aucun seuil, n'autorise aucun
 test d'hypothèse sur cet échantillon, et ne touche pas §6.5. L'analyse principale
 reste sur les 171 items.
+
+### 12.2 Ce que le run de décision a montré sur les critères
+
+Daté du 2026-12-13, après le run de décision (0,5B, 100 items × 5 langues, graine
+20261213). Aucun seuil n'a été modifié après lecture des résultats.
+
+Bornes supérieures des IC à 95 %, contre les seuils du §12.1 :
+
+| Critère | seuil | hf/fp16 | mlx/fp16 | hf/bf16 | mlx/bf16 |
+|---|---|---|---|---|---|
+| \|Δconf\| | 0,005 | 0,0018 | 0,0012 | 0,0088 | 0,0121 |
+| différentiel de biais | 0,005 | 0,0028 | 0,0014 | 0,0135 | 0,0155 |
+| \|ΔBrier\| | 0,002 | **0,0153** | **0,0135** | **0,0253** | **0,0205** |
+| réponses changées | 2 % | **5,0 %** | **3,0 %** | **14,0 %** | **12,0 %** |
+
+**Les critères continus passent largement, les critères discontinus décident.**
+Sur fp16, la confiance moyenne ne bouge que de 0,18 point et le différentiel de
+biais entre langues de 0,28 point, pour des seuils à 0,5. Le rejet vient de deux
+items sur cent en hindi (hf) et de trois en français (mlx).
+
+**Le Brier n'est pas un critère continu, malgré son apparence.** Il contient
+l'indicatrice de bonne réponse : quand une option dépasse l'autre, le terme change
+de 0 à 1 et le Brier de l'item saute de près de 0,5, quelle que soit la finesse du
+déplacement de probabilité qui a produit le basculement. Écrit comme une règle de
+score propre, il se comporte comme un comptage. La seule quantité réellement
+continue du §12.1 est la confiance, et son différentiel entre langues.
+
+Détail qui compte pour l'interprétation : pour hf/fp16, l'estimation du ΔBrier est
+**négative** (−0,0054, IC [−0,0153 ; +0,0014]). L'intervalle contient zéro : fp16
+n'a pas dégradé le Brier de façon détectable. Le critère échoue sur la **largeur**
+de l'intervalle, pas sur un biais.
+
+**Marge top1 − top2 des items qui changent.** Mesurée en fp32 sur les 5 items dont
+la réponse change sous fp16 (hf), plus 30 items témoins tirés au sort
+(`experiments/E9_parity/margins.py`, CPU x86 ; à reproduire sur le Mac pour la
+valeur publiée) :
+
+| | médiane | p25 | p75 | max | marge < 0,02 |
+|---|---|---|---|---|---|
+| items retournés (5) | 0,0055 | 0,0027 | 0,0059 | 0,0114 | **100 %** |
+| témoins (30) | 0,3894 | 0,2160 | 0,5756 | 0,9878 | 3,3 % |
+
+Les cinq basculements tombent sur des items où les deux meilleures options sont à
+quelques millièmes l'une de l'autre en fp32 — des quasi-égalités, pas des réponses
+établies. Aucun item où le modèle tranche nettement ne change de réponse.
+
+**Leçon, pour les études futures et sans effet rétroactif.** Un critère doit être
+choisi pour ce qu'il peut résoudre à la taille d'échantillon prévue, et pour la
+forme de son échec. Trois règles en découlent :
+
+1. Ne pas mettre de quantité discrète dans un critère de précision numérique sans
+   le dire : le Brier et les changements d'argmax mesurent la même chose, la
+   seconde sous forme lisible.
+2. Dimensionner le seuil sur la largeur d'intervalle atteignable, pas sur l'effet
+   attendu. À n=100, l'IC du Brier fait 0,017 de large : aucun seuil inférieur à
+   0,008 n'y est testable.
+3. Rapporter la marge des décisions qui changent. Un taux de basculement sans marge
+   ne dit pas si la précision a dégradé une réponse ou départagé une égalité.
+
+Ces règles n'annulent pas la décision : **fp16 reste refusé, les runs principaux
+sont en fp32.** Elles sont consignées pour la prochaine étude de précision.

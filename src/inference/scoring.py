@@ -57,6 +57,8 @@ def _last_logits(model, enc, head=None):
         raise ValueError("modèle sans attribut .model : utiliser --head model")
     h = base(**enc, use_cache=False).last_hidden_state[:, -1, :]
     w, bias = head
+    w = w.to(h.device)
+    bias = bias.to(h.device) if bias is not None else None
     logits = h.to(torch.float32) @ w.T
     if bias is not None:
         logits = logits + bias

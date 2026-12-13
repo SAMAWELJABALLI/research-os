@@ -1,0 +1,36 @@
+% Généré par experiments/E9_parity/appendix.py — ne pas éditer à la main.
+\begin{table}[t]
+\centering\small
+\begin{tabular}{llrrrrrrl}
+\toprule
+Modèle & Moteur & Précision & ECE moy. & $\Delta$conf & $\Delta$biais & $\Delta$Brier & réponses changées & verdict \\
+\midrule
+Qwen2.5-0.5B-Instruct & hf & fp32 & 0,251 & --- & --- & --- & --- & --- \\
+Qwen2.5-0.5B-Instruct & hf & fp16 & 0,254 & 0,0018 & 0,0028 & 0,0153 & 1,0\,\% & refus\'e \\
+Qwen2.5-0.5B-Instruct & hf & bf16 & 0,252 & 0,0088 & 0,0135 & 0,0253 & 4,8\,\% & descriptif \\
+Qwen2.5-0.5B-Instruct & mlx & fp32 & 0,251 & --- & --- & --- & --- & --- \\
+Qwen2.5-0.5B-Instruct & mlx & fp16 & 0,249 & 0,0012 & 0,0014 & 0,0135 & 0,4\,\% & refus\'e \\
+Qwen2.5-0.5B-Instruct & mlx & bf16 & 0,248 & 0,0121 & 0,0155 & 0,0205 & 5,2\,\% & descriptif \\
+\bottomrule
+\end{tabular}
+\caption{Précision numérique des moteurs. Référence : fp32, même moteur, mêmes items. $\Delta$conf, $\Delta$biais et $\Delta$Brier sont les bornes supérieures des intervalles bootstrap à 95\,\% des critères du §12.1 (seuils : 0,005 ; 0,005 ; 0,002), « réponses changées » est la part d'items dont l'option choisie diffère de fp32. bf16 est mesuré à titre descriptif et n'était pas candidat.}
+\label{tab:precision}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{llrrrrrr}
+\toprule
+Modèle & Moteur/précision & ECE moy. & ar & en & fr & hi & es \\
+\midrule
+Qwen2.5-0.5B-Instruct & hf/fp32 & 0,251 & 0,306 & 0,208 & 0,314 & 0,199 & 0,230 \\
+Qwen2.5-0.5B-Instruct & hf/fp16 & 0,254 & 0,308 & 0,202 & 0,320 & 0,199 & 0,244 \\
+Qwen2.5-0.5B-Instruct & hf/bf16 & 0,252 & 0,314 & 0,206 & 0,313 & 0,229 & 0,198 \\
+Qwen2.5-0.5B-Instruct & mlx/fp32 & 0,251 & 0,306 & 0,208 & 0,314 & 0,199 & 0,230 \\
+Qwen2.5-0.5B-Instruct & mlx/fp16 & 0,249 & 0,308 & 0,187 & 0,320 & 0,191 & 0,241 \\
+Qwen2.5-0.5B-Instruct & mlx/bf16 & 0,248 & 0,311 & 0,206 & 0,310 & 0,199 & 0,215 \\
+\bottomrule
+\end{tabular}
+\caption{ECE par langue et par précision (15 tranches d'égale largeur, confiance de l'option choisie). L'ECE est rapportée à titre descriptif : le §12.1 a établi qu'à cette taille d'échantillon elle ne peut pas servir de critère, un déplacement d'item entre deux tranches suffisant à la déplacer de plusieurs points.}
+\label{tab:precision-ece}
+\end{table}

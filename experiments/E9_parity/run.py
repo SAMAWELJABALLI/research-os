@@ -123,6 +123,7 @@ def hf_scores(model_id: str, dtype_name: str, head_fp32: bool,
             prompt = build_prompt(tok, it["passage"], it["question"], it["options"])
             sc = score_options(model, tok, prompt, len(it["options"]), head=head)
             sc["gold_index"] = it["gold_index"]
+            sc["item_id"] = it["item_id"]
             out.append(sc)
         by_lang[lang] = out
     del model, head
@@ -156,6 +157,7 @@ def mlx_scores(model_id: str, precision: str, head_fp32: bool,
             sc = mlx_backend.score_batch(model, tok, [prompt], len(it["options"]),
                                          head=head)[0]
             sc["gold_index"] = it["gold_index"]
+            sc["item_id"] = it["item_id"]
             out.append(sc)
         by_lang[lang] = out
     del model, head
@@ -278,7 +280,8 @@ def main() -> None:
                 run["health"] = health(run, langs)
                 per_engine[engine][mode] = run
                 report["models"][model_id]["runs"][f"{engine}/{mode}"] = {
-                    "info": run["info"], "metrics": run["m"], "health": run["health"]}
+                    "info": run["info"], "metrics": run["m"], "health": run["health"],
+                    "items": run["by_lang"]}
                 save()
                 h = run["health"]
                 print(f"  {engine}/{mode:12} ece={ {l: round(v,4) for l,v in run['m']['ece'].items()} }"

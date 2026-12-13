@@ -35,7 +35,7 @@ LANGS = ["eng_Latn", "fra_Latn", "arb_Arab", "spa_Latn", "hin_Deva"]
 # Le pré-enregistrement impose des modèles non quantifiés : la quantification
 # déplace les probabilités qu'on mesure. Une étude de sensibilité 4 bits est
 # autorisée, mais elle porte son propre drapeau et son propre chemin de sortie.
-ALLOWED_DTYPES = ("bfloat16",)
+ALLOWED_DTYPES = ("float32", "bfloat16")
 
 # Un run s'arrête si le modèle ne répond plus avec des lettres : probabilités non
 # finies, hors [0,1], ou masse des options effondrée. C'est le garde-fou fp16
@@ -59,7 +59,15 @@ def check_scores(scores: list[dict]) -> list[dict]:
     return problems
 
 
-def load_transformers(model_id: str, threads: int, head_fp32: bool = False):
+def resolve_device(choice: str) -> str:
+    if choice != "auto":
+        return choice
+    import torch
+    return "mps" if torch.backends.mps.is_available() else "cpu"
+
+
+def load_transformers(model_id: str, threads: int, head_fp32: bool = False,
+                      dtype: str = "bfloat16", device: str = "cpu"):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -70,20 +78,27 @@ def load_transformers(model_id: str, threads: int, head_fp32: bool = False):
     tokenizer = AutoTokenizer.from_pretrained(model_id)
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
+    torch_dtype = {"float32": torch.float32, "bfloat16": torch.bfloat16}[dtype]
     model = AutoModelForCausalLM.from_pretrained(
-        model_id, dtype=torch.bfloat16, attn_implementation="sdpa", low_cpu_mem_usage=True)
+        model_id, dtype=torch_dtype, attn_implementation="sdpa", low_cpu_mem_usage=True)
+    if device != "cpu":
+        model = model.to(device)
     model.eval()
     head = head_fp32_weight(model) if head_fp32 else None
     scorer = lambda prompts, n_opts: score_batch(  # noqa: E731
         model, tokenizer, prompts, n_opts, head=head)
-    return model, tokenizer, scorer, {"torch": torch.__version__, "attn": "sdpa"}
+    return model, tokenizer, scorer, {"torch": torch.__version__, "attn": "sdpa",
+                                      "param_dtype": str(next(model.parameters()).dtype),
+                                      "device": device}
 
 
-def load_mlx(model_id: str, head_fp32: bool = False):
+def load_mlx(model_id: str, head_fp32: bool = False, dtype: str = "bfloat16"):
+    import mlx.core as mx
+
     from src.inference import mlx_backend
 
     model, tokenizer = mlx_backend.load(model_id)
-    mlx_backend.to_bf16(model)
+    mlx_backend.to_dtype(model, {"float32": mx.float32, "bfloat16": mx.bfloat16}[dtype])
     head = mlx_backend.head_fp32_weight(model) if head_fp32 else None
     mlx_backend.reset_peak()
     scorer = lambda prompts, n_opts: mlx_backend.score_batch(  # noqa: E731
@@ -151,16 +166,19 @@ def main() -> None:
     ap.add_argument("--subset", default="all", choices=["all", "retained", "excluded"],
                     help="tâche main : tous les items, les 171 retenus ou les 229 écartés")
     ap.add_argument("--backend", default="transformers", choices=["transformers", "mlx"],
-                    help="mlx : bf16 sur Apple Silicon, un prompt à la fois, sans quantification")
-    ap.add_argument("--dtype", default="bfloat16", choices=ALLOWED_DTYPES,
-                    help="bfloat16 uniquement : la quantification est réservée à une étude "
-                         "de sensibilité secondaire, jamais à un résultat principal")
+                    help="mlx : Apple Silicon, un prompt à la fois, sans quantification")
+    ap.add_argument("--dtype", default="float32", choices=ALLOWED_DTYPES,
+                    help="float32 par défaut (§6.5) : bf16 déplace 12 à 14 %% des réponses "
+                         "et n'est admis que pour la mesure descriptive")
     ap.add_argument("--head", default="model", choices=["model", "float32"],
-                    help="float32 : calcule les logits de la dernière position en fp32 "
-                         "(tête en fp32), les poids du modèle restent en bf16")
+                    help="float32 : calcule les logits de la dernière position en fp32, "
+                         "les poids du modèle restent dans la précision demandée")
     ap.add_argument("--batch_size", type=int, default=8)
     ap.add_argument("--max_new_tokens", type=int, default=40)
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--device", default="auto", choices=["auto", "cpu", "mps"],
+                    help="auto : mps si disponible. Un modèle fp32 en mémoire unifiée "
+                         "tient, un modèle bf16 sur CPU est dix fois plus lent")
     args = ap.parse_args()
 
     if args.backend == "mlx" and args.task in ("verbalized", "textscore"):
@@ -187,8 +205,9 @@ def main() -> None:
     head_fp32 = args.head == "float32"
     loader = load_mlx if args.backend == "mlx" else load_transformers
     model, tokenizer, scorer, backend_meta = (
-        loader(args.model_id, head_fp32) if args.backend == "mlx"
-        else loader(args.model_id, args.threads, head_fp32))
+        loader(args.model_id, head_fp32, args.dtype) if args.backend == "mlx"
+        else loader(args.model_id, args.threads, head_fp32, args.dtype,
+                    resolve_device(args.device)))
     todo = prepare(args.task, todo, tokenizer)
 
     meta = {
