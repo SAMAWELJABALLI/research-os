@@ -15,8 +15,8 @@
   "batch_size": 8,
   "n_items_arg": 400,
   "languages": [
-    "fra_Latn"
+    "arb_Arab"
   ],
-  "timestamp": "2026-12-13T20:06:04",
+  "timestamp": "2026-12-13T20:11:36",
   "max_length": 2048
 }
