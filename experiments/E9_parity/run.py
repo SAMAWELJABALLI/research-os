@@ -30,6 +30,7 @@ import json
 import math
 import os
 import platform
+import random
 import sys
 
 import numpy as np
@@ -40,6 +41,7 @@ sys.path.insert(0, ROOT)
 from src.inference.prompts import build_prompt  # noqa: E402
 from src.metrics.calibration import ece  # noqa: E402
 from src.metrics.precision import precision_report, summary_line  # noqa: E402
+from src.metrics.loader import selection_sets  # noqa: E402
 
 ITEM_FILE = os.path.join(ROOT, "data", "processed", "belebele_parallel.jsonl")
 LANGS = ["eng_Latn", "fra_Latn", "arb_Arab", "spa_Latn", "hin_Deva"]
@@ -67,8 +69,25 @@ def versions() -> dict:
     return out
 
 
-def load_items(n: int, langs: list[str]) -> dict[str, list[dict]]:
-    rows = [json.loads(line) for line in open(ITEM_FILE, encoding="utf-8")][:n]
+def load_items(n: int, langs: list[str], subset: str = "retained",
+               seed: int = 20261213) -> dict[str, list[dict]]:
+    """Draw n items from `subset`, deterministically, and align them by language.
+
+    The draw is seeded rather than taken as a prefix: belebele_parallel.jsonl is
+    ordered by passage URL, so the first hundred items are the alphabetically first
+    passages — a topic-biased sample. The seed is fixed in the pre-registration
+    (§12.1.1) and the drawn ids are written to the report.
+    """
+    rows = [json.loads(line) for line in open(ITEM_FILE, encoding="utf-8")]
+    if subset != "all":
+        keep = selection_sets()[subset]
+        if not keep:
+            raise FileNotFoundError("data/selection_bias/selection_audit.jsonl absent")
+        rows = [r for r in rows if r["item_id"] in keep]
+    if n < len(rows):
+        picked = set(random.Random(seed).sample([r["item_id"] for r in rows], n))
+        rows = [r for r in rows if r["item_id"] in picked]
+    rows = rows[:n]
     out = {l: [] for l in langs}
     for it in rows:
         for lang in langs:
@@ -202,6 +221,9 @@ def main() -> None:
     ap.add_argument("--device", default="auto", choices=["auto", "mps", "cpu"])
     ap.add_argument("--engines", default="hf,mlx")
     ap.add_argument("--modes", default="fp32,fp16,bf16")
+    ap.add_argument("--subset", default="retained", choices=["retained", "excluded", "all"],
+                    help="d'où viennent les items (défaut : les 171 retenus du benchmark)")
+    ap.add_argument("--sample_seed", type=int, default=20261213)
     ap.add_argument("--candidate", action="store_true",
                     help="contrôle d'admission d'un modèle : 20 items, fp32 contre fp16")
     ap.add_argument("--show_items", type=int, default=0,
@@ -226,12 +248,24 @@ def main() -> None:
         except ImportError:
             device = "cpu"
 
-    items = load_items(args.n_items, langs)
+    items = load_items(args.n_items, langs, args.subset, args.sample_seed)
     report = {"device": device, "versions": versions(), "n_items": args.n_items,
-              "langs": langs, "tolerance": TOLERANCE, "models": {}}
+              "langs": langs, "tolerance": TOLERANCE,
+              "sample": {"subset": args.subset, "seed": args.sample_seed,
+                         "item_ids": [it["item_id"] for it in items[langs[0]]]},
+              "models": {}}
+    print(f"échantillon : {len(items[langs[0]])} items, sous-ensemble « {args.subset} », "
+          f"graine {args.sample_seed}", flush=True)
+
+    def save() -> None:
+        """Persist after every cell: a run of this length must not lose its work."""
+        os.makedirs(os.path.dirname(args.out), exist_ok=True)
+        with open(args.out, "w", encoding="utf-8") as f:
+            json.dump(report, f, indent=1, default=float)
 
     for model_id in models:
         print(f"\n########## {model_id} ##########", flush=True)
+        report["models"][model_id] = {"runs": {}, "precision": {}, "verdicts": {}}
         per_engine: dict[str, dict] = {}
         for engine in engines:
             per_engine[engine] = {}
@@ -243,6 +277,9 @@ def main() -> None:
                 run["m"] = metrics(run, langs)
                 run["health"] = health(run, langs)
                 per_engine[engine][mode] = run
+                report["models"][model_id]["runs"][f"{engine}/{mode}"] = {
+                    "info": run["info"], "metrics": run["m"], "health": run["health"]}
+                save()
                 h = run["health"]
                 print(f"  {engine}/{mode:12} ece={ {l: round(v,4) for l,v in run['m']['ece'].items()} }"
                       f"  masse=[{h['mass_min']:.3f},{h['mass_max']:.3f}]"
@@ -266,11 +303,9 @@ def main() -> None:
                     "failures": rep["failures"]}
                 print(f"  {engine}/{mode:12} vs fp32 : {summary_line(rep)} -> {label}")
 
-        report["models"][model_id] = {
-            "runs": {f"{e}/{m}": {"info": r["info"], "metrics": r["m"],
-                                  "health": r["health"]}
-                     for e, d in per_engine.items() for m, r in d.items()},
-            "precision": precision, "verdicts": verdicts}
+        report["models"][model_id]["precision"] = precision
+        report["models"][model_id]["verdicts"] = verdicts
+        save()
 
         if args.show_items:
             for engine in engines:
@@ -285,9 +320,7 @@ def main() -> None:
                                   + " logp=" + " ".join(f"{v:+.4f}" for v in logprobs(r))
                                   + f" masse={r['letter_mass']:.4f}")
 
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
-    with open(args.out, "w", encoding="utf-8") as f:
-        json.dump(report, f, indent=1, default=float)
+    save()
     print(f"\nécrit {os.path.relpath(args.out, ROOT)}")
     if args.candidate:
         for model_id, res in report["models"].items():

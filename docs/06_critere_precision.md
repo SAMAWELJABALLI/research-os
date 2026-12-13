@@ -25,7 +25,7 @@ l'effet sur ces métriques qui décide.
 
 | Paramètre | Valeur |
 |---|---|
-| Items | 50 par langue, les 50 premiers de `belebele_parallel.jsonl` |
+| Items | 100 par langue, tirés à graine fixe parmi les 171 retenus (§12.1.1) |
 | Langues | les 5 (eng, fra, arb, spa, hin) |
 | Modèles | Qwen2.5-0.5B-Instruct et Qwen2.5-1.5B-Instruct |
 | Modes | fp32 (référence), fp16, bf16 |

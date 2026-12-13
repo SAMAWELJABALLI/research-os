@@ -340,6 +340,7 @@ conclusion principale.
 | 2026-12-13 | §6.3 ajouté : analyse de biais de sélection, précision en condition A sur les 171 retenus contre les 229 écartés, par langue, avec intervalles bootstrap et Holm | demande du porteur de projet : le filtrage peut retenir les items faciles. Contrôle de validité, pas un test d'hypothèse ; aucune correction des résultats principaux |
 | 2026-12-13 | §6.4 ajouté : rendement du pilote 26,1 % contre 42,7 %, **non expliqué et non investigué** | consigné comme observation à rapporter, pas comme déviation. Aucune action |
 | 2026-12-13 | §6.5 ajouté : moteur d'inférence par palier (MLX bf16 ≤ 4B, transformers bf16 pour les 8B), interdiction de résultat principal quantifié, étude de sensibilité 4 bits strictement secondaire, test de parité à 1e-2, budget mémoire de 12 Go mesuré dans le moteur | décision du porteur de projet : « ouverts, non quantifiés » était déjà au §4, le moteur ne l'était pas. Aucun run lancé à ce jour |
+| 2026-12-13 | **§12.1.1 : n passe de 50 à 100 items par langue** pour le run de décision, seuils inchangés. Les 100 sont tirés au sort (graine 20261213) parmi les 171 items retenus du benchmark, donc chevauchement total avec l'analyse principale, accepté et écrit : c'est une étude de méthode, pas un test d'hypothèse | mesure de faisabilité avant le run : à n=50, la largeur de l'IC du Brier consomme 65 à 90 % du seuil de 0,002 (borne supérieure médiane 0,0013, p90 0,0018) ; à n=100 elle tombe à 45-65 % (médiane 0,0009, p90 0,0013). Le critère de confiance garde sa marge dans les deux cas (p90 0,0021 contre 0,005). Aucun run de décision lancé à ce jour |
 | 2026-12-13 | **§12.1 : critère d'adoption de fp16, fixé avant tout run de décision.** fp16 est adopté si, en appariant item par item et par langue : \|Δconf\| moyen < 0,005 ; différentiel de biais entre toute paire de langues < 0,005 ; \|ΔBrier top-label\| < 0,002 par langue et par paire ; ≤ 2 % d'argmax changés. IC bootstrap à 95 % sur chaque quantité, adoption si les bornes supérieures respectent les seuils. L'ECE devient descriptif avec IC, en annexe de précision : on ne décide plus dessus | décision du porteur de projet, après la mesure du bruit bf16 (6,2 points sur les items incertains contre 0,9 pour fp16) et une simulation montrant que l'ECE à n=50 déplace de 0,027 au p90 sous une perturbation de 5e-3, toutes variantes de découpage. Le critère par ECE aurait rejeté fp16 pour une raison de granularité. **Aucun run lancé à ce jour ; §6.5 n'est pas encore amendé** |
 
 ### 12.1 Critère d'adoption de fp16, fixé avant le run de décision
@@ -395,3 +396,43 @@ par langue, écart par paire, comparaison fp32 / fp16 / bf16. Elle ne décide de
 quantités. Un modèle dont les probabilités contiennent NaN ou infini, ou dont la
 masse des options sort de [0,9 ; 1,0], est refusé en fp16 sans attendre les
 métriques. Gemma est en observation : certaines variantes débordent la plage fp16.
+
+### 12.1.1 n = 100 et provenance des items
+
+Daté du 2026-12-13, avant le run de décision. Seuils du §12.1 **inchangés**.
+
+**Pourquoi 100 et pas 50.** La demi-largeur d'un intervalle bootstrap décroît en
+1/√n. Mesuré sur 300 tirages à bruit fp16 (écart-type 0,004 par item), borne
+supérieure de l'IC à 95 % :
+
+| n | conf, médiane | conf, p90 | Brier, médiane | Brier, p90 |
+|---|---|---|---|---|
+| 50 | 0,0013 | 0,0021 | 0,0013 | 0,0018 |
+| 100 | — | 0,0014 | 0,0009 | 0,0013 |
+
+À n=50, la seule largeur de l'intervalle du Brier consomme 65 à 90 % du seuil de
+0,002 : un refus pourrait venir de l'incertitude d'estimation et non d'un biais de
+précision. À n=100, la même mesure laisse la moitié du seuil disponible. Le critère
+de confiance avait déjà de la marge à n=50 (p90 0,0021 contre 0,005).
+
+**D'où viennent les 100 items.** Du **benchmark**, c'est-à-dire des 171 items
+retenus par le filtrage de construction, en condition A. Pas du hors-benchmark :
+les passages inutilisés ne fournissent que 88 items, donc 100 y est impossible.
+
+Le chevauchement avec l'analyse principale est donc **total**, et il est accepté
+pour une raison précise : E9 ne teste aucune hypothèse. Il compare deux précisions
+sur **les mêmes items**, et les quantités qui décident sont des contrastes appariés
+(fp16 moins fp32), qui ne dépendent pas de la difficulté des items de la même
+façon qu'une estimation de niveau. Aucun résultat de E9 ne sera présenté comme un
+résultat d'hypothèse.
+
+**Comment ils sont tirés.** Tirage aléatoire à graine fixe (20261213) parmi les 171
+retenus, et non les 100 premiers du fichier : `belebele_parallel.jsonl` est ordonné
+par URL de passage, si bien qu'un préfixe serait un échantillon biaisé par sujet
+(les passages alphabétiquement premiers). La graine et la liste des identifiants
+retenus sont écrites dans le rapport JSON, ce qui rend le tirage vérifiable et
+reproductible.
+
+**Ce que cet amendement ne fait pas.** Il ne change aucun seuil, n'autorise aucun
+test d'hypothèse sur cet échantillon, et ne touche pas §6.5. L'analyse principale
+reste sur les 171 items.
