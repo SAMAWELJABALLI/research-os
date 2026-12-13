@@ -1,0 +1,111 @@
+\section{Prompts}
+\label{app:prompts}
+
+The scaffold is identical for every item language; only the passage, question and
+options change. The chat template of each model is applied around the following
+messages.
+
+\begin{quote}\small
+\textbf{system:} You are a careful reader. Reply with a single option letter.\\[2pt]
+\textbf{user:}\\
+Passage: \{passage\}\\
+Question: \{question\}\\
+A) \{option 1\}\\
+B) \{option 2\}\\
+C) \{option 3\}\\
+D) \{option 4\}\\
+Answer:
+\end{quote}
+
+For condition B a fifth line \texttt{E) \{abstention option\}} is added, with the
+following strings per language (author-translated, not taken from a validated
+translation memory):
+
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Language & Abstention option \\
+\midrule
+English & Cannot be determined from the passage \\
+French  & Impossible à déterminer à partir du passage \\
+Spanish & No se puede determinar a partir del pasaje \\
+Arabic  & \RL{لا يمكن تحديد ذلك من النص} \\
+Hindi   & पाठ से निर्धारित नहीं किया जा सकता \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Confidence is read from the logits of the tokens for the option letters at the final
+position. Because the leading-space variant of a letter token is a different token from
+the bare letter, we average over both variants when both are single tokens, and we record
+the probability mass on the letter set relative to the full vocabulary.
+
+\section{Confidence extraction checks}
+\label{app:extraction}
+
+Three checks support the use of letter probabilities as the primary signal.
+
+\textbf{Mass.} The probability mass on the four (or five) option letters, relative to the
+whole vocabulary, is close to one for every model and language, so the normalised letter
+distribution is a genuine distribution over the candidate answers rather than a small
+fraction of the model's probability. The mean mass per language and model is reported in
+Table~\ref{tab:extraction}.
+
+\textbf{Independent scorer.} On a subset we rescore the same items by the
+length-normalised log-likelihood of the full option string. This uses a different
+quantity (the likelihood of the whole answer text rather than of one letter) and is much
+less prone to letter-token artefacts.
+
+\textbf{Verbalized confidence.} On the same subset we ask the model to state a
+percentage. Verbalized and likelihood-based confidence are known to diverge
+\citep{zhang-etal-2026-linguistic,ulmer-etal-2026-anthropomimetic}, so we treat the
+verbalized signal as a separate condition and report its calibration rather than merging
+the two.
+
+\begin{table}[h]
+\centering
+\small
+\input{tables/table_extraction}
+\caption{Confidence-extraction comparison on the shared subset (30 items per language,
+Qwen2.5-1.5B). AUROC is the ability of the confidence score to separate correct from
+incorrect answers.}
+\label{tab:extraction}
+\end{table}
+
+\section{Sensitivity analyses}
+\label{app:sensitivity}
+
+\textbf{Residual leakage.} The abstention analysis is repeated on the subset of items
+whose evidence-deleted passage has zero residual lexical coverage of the gold answer
+(85.6\% of records). If the pattern is an artefact of imperfect deletion, it should
+weaken or disappear on this subset.
+
+\textbf{Binning.} ECE is recomputed with 10, 15 and 20 equal-width bins and with 15
+equal-mass bins. Conclusions that depend on the binning are reported as such.
+
+\textbf{Score choice.} Risk-coverage curves are computed with the margin score (primary)
+and with the maximum-probability score (secondary). The two differ only through the
+non-monotonicity of the softmax across items with different logit profiles.
+
+\textbf{Language subsets.} $\clcd$ is recomputed for all nested subsets containing
+English, from two to five languages, to show that the aggregate is not driven by a single
+pair.
+
+\section{Reproduction}
+
+\begin{verbatim}
+python3 data/download.py                # fetch Belebele
+python3 data/prepare_belebele.py 400    # sample + alignment checks
+python3 data/construct_clasp_qa.py      # build conditions A/B/C
+python3 data/validate_data.py           # automated validation
+bash scripts/run_model.sh Qwen/Qwen2.5-1.5B-Instruct qwen25-1.5b \
+     main,evidence,textscore,verbalized 250 8
+python3 experiments/E1_calibration/run.py
+python3 experiments/E2_consistency/run.py
+python3 experiments/E3_abstention/run.py
+python3 experiments/E4_insufficient_evidence/run.py
+python3 experiments/E5_calibration_interventions/run.py
+python3 experiments/E6_ablation/run.py
+python3 scripts/make_tables.py && python3 scripts/make_figures.py
+cd paper && latexmk -pdf main.tex
+\end{verbatim}

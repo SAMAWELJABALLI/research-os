@@ -1,0 +1,94 @@
+\section{Experimental Setup}
+
+\subsection{Models}
+
+We evaluate four open-weight multilingual instruction-tuned models spanning two
+generations and two families (Table~\ref{tab:models}). All are small enough to run on
+CPU, which is the environment this study was executed in, and all cover the five
+languages. We deliberately include two sizes from the same family so that size can be
+separated from family, and one model from a different family so that the findings are
+not an artefact of one pretraining recipe. Larger and gated models
+(\eg\ Aya~Expanse-8B, Gemma~3) were not accessible without accepting licences on a
+personal account, and we did not request that.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lllrl@{}}
+\toprule
+Model & Params & Revision & Licence & Ctx \\
+\midrule
+Qwen2.5-1.5B-Instruct & 1.54B & \texttt{989aa79} & Apache-2.0 & 32k \\
+Qwen2.5-3B-Instruct   & 3.09B & \texttt{aa8e725} & Qwen      & 32k \\
+Qwen3-4B-Instruct-2507& 4.02B & \texttt{cdbee75} & Apache-2.0 & 256k \\
+Phi-4-mini-instruct   & 3.84B & \texttt{cfbefac} & MIT       & 128k \\
+\bottomrule
+\end{tabular}
+\caption{Models. Revisions are the first seven characters of the Hugging Face commit
+hash; all runs use \texttt{bfloat16} weights, SDPA attention, greedy decoding and a
+single forward pass per item. ``Qwen'' is the Qwen research licence.}
+\label{tab:models}
+\end{table}
+
+\subsection{Prompts and inference}
+
+One template is used for every language: a short English instruction, the passage, the
+question, the lettered options, and the cue \texttt{Answer:}. The scaffold is in English
+because the models are instruction-tuned predominantly on English, so an English
+scaffold is the most favourable condition for them; a native-language scaffold would
+confound instruction-following with language. The template is given in
+Appendix~\ref{app:prompts}. Confidence is read from the logits of the option letters at
+the final position; for condition B the candidate set is \texttt{A}--\texttt{E}.
+
+Inference is single-pass and deterministic. Prompts are sorted by length and batched
+(eight per batch) to keep padding waste low; padding is left-sided so the final position
+always corresponds to the real last token. All prompts fit within 1{,}024 tokens
+(Hindi is the longest at 678 on average), well below every model's context window.
+Decoding is greedy; we do not sample, so self-consistency is not available and
+confidence comes from the likelihood signal only. This is a deliberate restriction: it
+keeps the comparison across languages free of sampling noise.
+
+\subsection{Splits}
+
+Items are split 40/60 into dev and test by a hash of the item identifier, so all five
+languages of an item always fall on the same side. Temperature scaling, abstention
+thresholds and any tuned quantity are fitted on dev and evaluated on test. The paired
+analyses that do not involve tuning (dispersion, accuracy, calibration) use all 171
+items and report bootstrap intervals over items.
+
+\subsection{Metrics}
+
+\textbf{Accuracy} is the fraction of items whose chosen option is the gold option.
+
+\textbf{Calibration} is reported as expected calibration error with 15 equal-width bins
+on the confidence of the chosen option, with 10 and 20 bins and an equal-mass variant as
+a sensitivity check (Appendix~\ref{app:ablation}). We also report the top-label Brier
+score and the negative log-likelihood of the gold option, because ECE alone is
+binning-dependent.
+
+\textbf{Selective prediction} uses the top-1 minus top-2 option logit as the ranking
+score. This score is not saturated, it is the natural quantity for temperature scaling
+(it maps to score$/T$), and it makes the invariance of \S\ref{sec:setup} exact. We
+report the area under the risk-coverage curve (AURC), risk at coverages $0.5$, $0.7$ and
+$0.9$, and the risk gap $\max_\ell R_\ell - \min_\ell R_\ell$ at matched coverage. The
+maximum-probability score is reported alongside for comparison.
+
+\textbf{Abstention} is measured on condition B by the rate at which the model selects
+the fifth option, together with the rate of \emph{confident} unsupported answers
+(unsupported and confidence above $0.9$), the mean confidence attached to unsupported
+answers, and the false-abstention rate on condition A.
+
+\textbf{Detection} of missing evidence is measured by the AUROC of the abstention
+probability in separating condition B from condition A items.
+
+\subsection{Statistical analysis}
+
+All intervals are paired bootstrap intervals with 5{,}000 resamples over items, which
+preserves the dependence between languages of the same item. Differences in accuracy
+between two languages use the exact McNemar test on paired correctness. Language effects
+on error are estimated with a logistic regression that includes language indicators and
+item-clustered standard errors, so that the five observations of one item are not treated
+as independent. Multiplicity across the four pairwise language comparisons is controlled
+with Holm's procedure. Effect sizes are reported alongside $p$ values; we do not
+interpret a difference as a finding unless its interval excludes zero and the effect is
+larger than the run-to-run variation we observe across the two Qwen2.5 sizes.

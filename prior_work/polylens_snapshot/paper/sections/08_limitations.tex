@@ -1,0 +1,68 @@
+\section{Limitations}
+
+\paragraph{Languages.}
+Five languages is a small sample and all five have substantial pretraining coverage.
+Hindi is the only one usually described as lower-resource, and its prompts are 3.6
+times longer than English under the same tokenizer, so tokenisation efficiency is
+confounded with language in any comparison that involves sequence length. We do not
+claim that the ordering we observe extends to genuinely low-resource languages, and the
+magnitudes we report should be read as lower bounds if anything: languages with less
+pretraining data are likely to be worse on every dimension we measure.
+
+\paragraph{Models.}
+Three of the four models are from one family, all are at most 4B parameters, and all are
+instruction-tuned rather than base models. Frontier models could behave differently in
+either direction: better multilingual competence could reduce dispersion, or stronger
+instruction following could increase confident answering. The CPU-only environment
+prevented evaluating 7B--70B models, and the two most relevant larger multilingual
+families (Aya~Expanse, Gemma~3) required accepting licences on a personal account, which
+we did not do. Our cross-family check rests on a single model.
+
+\paragraph{Confidence extraction.}
+Letter-probability confidence saturates for these models: mean confidence is above
+$0.97$ in most language--model cells and 60\% of predictions exceed $0.999$ on the
+probability scale. This compresses dispersion on that scale, which is why we also report
+the logit scale, but it also means the probability-scale numbers are near a ceiling and
+should not be used to compare magnitudes across models. We verified that the letter
+mass is close to $1$ (Appendix~\ref{app:extraction}), so the four letters do form a
+distribution, but a saturated one. Sampling-based confidence (self-consistency) was not
+available because inference is greedy; semantic entropy requires multiple samples and
+was out of scope for the compute budget.
+
+\paragraph{Scaffold language.}
+All prompts use an English scaffold. This is the most favourable setting for these
+models, so it likely \emph{understates} cross-lingual inconsistency rather than
+overstating it, but it also means we cannot separate the effect of the item's language
+from the effect of mixing an English instruction with non-English content.
+
+\paragraph{The evidence manipulation.}
+Condition B is machine-generated and machine-filtered, with no human validation. We
+report residual lexical leakage explicitly (85.6\% of records have zero residual
+coverage of the gold answer at the sentence level; 99.9\% are at most $0.5$ at the
+passage level), and we call the condition ``evidence-deleted'' rather than
+``unanswerable''. Deletion is not structurally identical across languages for 38\% of
+items. The manipulation tests removal of evidence, not ambiguity or contradiction, which
+are different failure modes. A human validation study is prepared but not executed.
+
+\paragraph{Contamination.}
+Belebele is public and these models may have seen it. Absolute accuracy may therefore be
+inflated. Paired comparisons are much less sensitive to contamination than absolute
+scores, because contamination would have to differ systematically by language to produce
+the patterns we observe, but we cannot rule that out.
+
+\paragraph{TyDi QA.}
+We do not report a TyDi QA experiment. TyDi QA covers only two of our five languages
+(English and Arabic), and its gold-passage task is extractive with free-form answers.
+Converting it to the fixed-option format needed for a comparable confidence signal
+requires synthesising distractors; in pilot work the resulting items could often be
+solved by matching answer type rather than by reading the passage, and the difficulty of
+that shortcut varies by language. We judged the conversion too confounded to support the
+cross-lingual claims and preferred to keep the study on the paired design, at the cost of
+losing an external replication.
+
+\paragraph{Scope of the proposition.}
+Proposition~1 is a statement about monotone transformations of a fixed score. It does not
+say that recalibration is useless---it is useful for choosing an operating point---and it
+does not apply to methods that change the ranking, such as a better confidence estimator,
+which is precisely where the remedy must lie. With the maximum-probability score the
+invariance is approximate rather than exact, and we report the deviation.

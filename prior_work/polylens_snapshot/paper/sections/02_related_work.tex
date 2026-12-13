@@ -1,0 +1,93 @@
+\section{Related Work}
+
+\paragraph{Calibration of language models.}
+Confidence calibration is the agreement between predicted probability and empirical
+accuracy, and temperature scaling remains the standard post-hoc remedy
+\citep{guo2017calibration}. For language models, confidence can be read from token
+probabilities, from self-consistency across samples \citep{wang2023selfconsistency},
+from semantic entropy \citep{kuhn2023semantic}, or from the model's own words
+\citep{lin2022teaching,tian-etal-2023-just,kadavath2022language,xiong2024can}. These
+signals are not interchangeable: verbalized confidence and logit-based confidence
+diverge systematically, and instruction tuning inflates the former
+\citep{zhang-etal-2026-linguistic,ulmer-etal-2026-anthropomimetic}. Probabilities in
+multiple-choice items are also distorted by position and selection bias
+\citep{loginova-etal-2025-addressing}, and token probabilities need not behave like
+meaningful probabilities outside narrow contexts \citep{lovering-etal-2025-language}.
+Surveys of the area \citep{geng-etal-2024-survey} note that most evaluations report a
+single aggregate number per dataset, which is exactly the resolution at which
+cross-lingual inconsistency becomes invisible.
+
+\paragraph{Multilingual calibration.}
+\citet{ahuja-etal-2022-calibration} showed that massively multilingual encoders are
+less well calibrated in lower-resource languages and that calibration degrades with
+distance from English. \citet{jiang-etal-2022-calibrating} studied zero-shot
+cross-lingual calibration of structured predictions, and recent work extends the
+question to quantised multilingual models \citep{chimoto-etal-2026-calibrating,
+waskito-etal-2026-multilinguality} and to dialectal Arabic
+\citep{al-laith-kebdani-2025-evaluating}. For instruction-tuned LLMs,
+\citet{zhou-etal-2026-beyond} report large per-language calibration gaps across more
+than a hundred languages and attribute them to an English-biased final layer, while
+\citet{huang-etal-2026-investigating} show that instruction tuning raises confidence in
+low-resource languages without raising accuracy. \citet{kyriakou-etal-2026-shared} take
+a different route and show that a probe on intermediate representations transfers
+zero-shot across languages. All of this work is aggregate and per-language. None of it
+pairs items across languages, so none of it can separate competence from
+self-assessment.
+
+\paragraph{Confidence quality beyond calibration.}
+A recent line argues that calibration error is an insufficient criterion.
+\citet{xia-etal-2026-calibration} require confidence to be stable under semantically
+equivalent prompts and answers and sensitive to semantically different ones, and show
+that these properties are largely independent of calibration metrics.
+\citet{shukla-modi-2026-calibration} revisit the reliability paradox between
+calibration and decision quality, and \citet{sanz-guerrero-von-der-wense-2026-calibration}
+argue for calibration as a first-class evaluation criterion. Our work is the
+cross-lingual, decision-theoretic member of this family: we vary the language of the
+whole item while holding semantics, evidence and gold answer fixed, and we connect the
+resulting inconsistency to selective risk.
+
+\paragraph{Selective prediction and abstention.}
+Selective classification trades coverage for risk \citep{geifman2017selective}, and
+selective question answering applies the idea to QA under distribution shift
+\citep{kamath-etal-2020-selective}; test-time scaling has been used to improve the
+selective QA trade-off \citep{jurayj-etal-2025-final}. For LLMs, abstention is studied
+as a behaviour in its own right: models abstain inconsistently
+\citep{madhusudhan-etal-2025-llms}, abstention can be a prompt artefact rather than
+genuine uncertainty \citep{ling-etal-2026-llm}, and no-valid-option formats change it
+substantially \citep{kim-jung-2026-penalty}. Methods include contrastive decoding
+\citep{kim-etal-2025-speak}, reinforcement learning with verifiable rewards
+\citep{zhai-etal-2026-abstain,an-xu-2026-teaching,tong-etal-2026-ask}, equivariance
+constraints \citep{nguyen-etal-2026-twin}, manifold modelling
+\citep{zhang-qiu-2026-flow}, solvability boundaries \citep{peng-etal-2026-learning},
+multi-model collaboration \citep{feng-etal-2024-dont} and context perturbation
+\citep{wen-etal-2024-characterizing}; see \citet{wen-etal-2025-know} for a survey. In
+the multilingual setting, \citet{feng-etal-2024-teaching} show that transferring
+English abstention methods leaves gaps of up to 20 points between high- and
+low-resource languages, \citet{sun-etal-2025-causalabstain} improve multilingual
+abstention with causal feedback selection, and \citet{krause-etal-2026-probe} show that
+an answerability probe's ranking transfers across languages but its threshold does not.
+We measure the phenomenon these methods target and show why the threshold problem is
+not repairable by recalibration alone.
+
+\paragraph{Parallel multilingual benchmarks.}
+\citet{bandarkar-etal-2024-belebele} released Belebele, 900 multiple-choice reading
+comprehension items per language variant, translated from a common source, which is the
+property our design exploits. \citet{lewis-etal-2020-mlqa} provide parallel extractive
+QA, \citet{clark2020tydi} provide questions collected natively per language (not
+parallel), and \citet{ahuja-etal-2023-mega,han-etal-2026-mubench,dussolle-etal-2025-ifeval}
+broaden multilingual evaluation. Unanswerable and evidence-insufficient questions have
+a long history in extractive QA \citep{rajpurkar-etal-2018-know}, and
+\citet{karakas-simsek-2026-evidence} show that calibration depends on the source of
+evidence. \bench differs from all of these in construction rather than scale: each item
+exists in three evidence conditions across all languages, with the transformation
+validated for residual leakage.
+
+\paragraph{Positioning.}
+The closest papers are \citet{zhou-etal-2026-beyond} (aggregate multilingual
+calibration), \citet{xia-etal-2026-calibration} (stability of confidence under
+variation, monolingual) and \citet{krause-etal-2026-probe} (answerability probing with
+non-transferable thresholds). We differ from the first by measuring paired dispersion
+and decisions rather than aggregates, from the second by varying language rather than
+prompt or answer wording and by adding decision consequences, and from the third by
+characterising the failure rather than building a detector, and by proving that no
+monotone recalibration can remove the risk inequality.

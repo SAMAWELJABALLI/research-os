@@ -1,0 +1,91 @@
+\section{Problem Setup and Hypotheses}
+
+\subsection{Notation}
+
+There are $L$ languages and $N$ items. Item $i$ has a passage, a question and $K$
+options in every language; the gold option index $y_i$ is the same in every language.
+Model $m$ produces, for item $i$ in language $\ell$, a distribution over the $K$
+options. We write $c_{i\ell}$ for the confidence assigned to the chosen option and
+$a_{i\ell}$ for the chosen option index. Correctness is
+$r_{i\ell} = \mathbb{1}[a_{i\ell} = y_i]$.
+
+\subsection{Confidence extraction}
+
+We use the option-letter likelihood as the primary signal. For each option $k$ we take
+the logit of its letter at the final prompt position and normalise over the $K$ letters,
+so $c_{i\ell} = \max_k p_{i\ell k}$. This is the standard multiple-choice confidence and
+it is the object that temperature scaling acts on. Two checks guard against artefacts.
+First, we record the probability mass the model places on the $K$ letters relative to
+all vocabulary items, and report it, because low mass means the letter distribution is
+not a meaningful distribution over answers. Second, we recompute confidence with an
+independent scorer that ranks options by the length-normalised likelihood of the full
+option text, and separately with verbalized confidence, on a subset (Appendix
+\ref{app:extraction}). Agreement and disagreement between the three are reported rather
+than assumed.
+
+\subsection{Cross-lingual confidence dispersion}
+
+For item $i$, with confidence $c_{i\ell}$ in each of $L$ languages,
+\begin{equation}
+\clcd_i \;=\; \frac{2}{L(L-1)} \sum_{\ell < \ell'} \left| c_{i\ell} - c_{i\ell'} \right|,
+\qquad
+\clcd \;=\; \frac{1}{N}\sum_i \clcd_i .
+\end{equation}
+$\clcd_i$ is the mean absolute pairwise difference, a special case of the Gini mean
+difference. We do not present it as a new statistic. What matters is the design in
+which it is computed (strictly parallel items) and the conditioning we apply. We report
+$\clcd$ on the probability scale and on a saturation-robust scale: the centred logit of
+the chosen option, $\mathrm{logit}(c) - \overline{\mathrm{logit}}$, which is monotone in
+$c$ but does not saturate at $1$. For instruction-tuned models the probability scale
+compresses, and reporting only that scale would understate dispersion.
+
+\subsection{Hypotheses}
+
+\begin{description}[leftmargin=0pt,style=nextline,itemsep=2pt]
+  \item[H1 (calibration differs).] Calibration quality differs across languages, and
+  the difference persists after controlling for item and for accuracy. We treat H1 as
+  replication of \citet{ahuja-etal-2022-calibration} and
+  \citet{zhou-etal-2026-beyond} in a controlled regime.
+  \item[H2 (confidence is inconsistent).] Semantically equivalent items receive
+  different confidence in different languages, including items answered identically and
+  correctly everywhere.
+  \item[H3 (selective risk is unequal).] At equal coverage, selective risk differs
+  across languages.
+  \item[H4 (evidence insufficiency is unevenly detected).] Models do not detect missing
+  evidence equally well across languages; confident unsupported answering is more
+  frequent in some languages than others.
+  \item[H5 (calibration is not consistency).] Post-hoc calibration can improve local
+  calibration metrics without improving cross-lingual consistency or equalising risk at
+  matched coverage.
+\end{description}
+
+\subsection{What recalibration can and cannot do}
+
+\begin{proposition}
+Let $s_1,\dots,s_n$ be confidence scores in one language and let
+$\varphi:\mathbb{R}\to\mathbb{R}$ be strictly increasing. Then for every coverage
+$\gamma \in (0,1]$ the selective risk $R(\gamma)$, defined as the error rate among the
+$\lceil \gamma n \rceil$ highest-scoring items, is unchanged when $s_i$ is replaced by
+$\varphi(s_i)$.
+\end{proposition}
+\begin{proof}
+A strictly increasing map preserves the ordering of the scores, hence the set of the
+$\lceil \gamma n \rceil$ highest-scoring items is identical, and so is its error rate.
+\end{proof}
+
+Temperature scaling with temperature $T>0$ maps option logits $z \mapsto z/T$. For the
+top-1 minus top-2 margin score this is exactly multiplication by $1/T$, a strictly
+increasing map, so by the proposition \emph{neither global nor language-specific
+temperature scaling changes any language's risk-coverage curve}. Per-language scaling
+changes the relative scale between languages, so under a \emph{shared} threshold it
+changes per-language coverage; and at a \emph{matched} coverage the risk is untouched.
+The practical consequence is that per-language threshold tuning equalises coverage, not
+risk. Reducing risk inequality requires a better within-language ranking, for instance
+a better confidence signal, not a rescaling of the existing one.
+
+Two caveats keep the claim honest. With the maximum-probability score rather than the
+margin, temperature scaling is not exactly monotone across items, because the softmax is
+nonlinear and items differ in the shape of their logit profile; the invariance is then
+approximate, and we measure the deviation rather than asserting it. And the proposition
+says nothing about \emph{which} coverage is chosen, so recalibration remains useful for
+choosing an operating point. It only rules out the fairness claim.

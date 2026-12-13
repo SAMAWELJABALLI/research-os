@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CLASP-QA annotation interface</title>
+<style>
+  :root { --fg:#111; --muted:#666; --line:#ddd; --accent:#1a5fb4; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--fg);
+         margin:0; padding:24px; background:#fafafa; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:16px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted);
+             margin:0 0 8px; font-weight:600; }
+  .passage { max-height:38vh; overflow:auto; white-space:pre-wrap; }
+  .q { font-weight:600; margin:14px 0 6px; }
+  .opt { padding:3px 0; }
+  .opt.gold::after { content:"  ← gold"; color:var(--accent); font-size:12px; }
+  .removed { background:#ffe8e8; text-decoration:line-through; color:#a00; }
+  .kept { background:#eef7ee; }
+  .bar { position:sticky; bottom:0; background:#fff; border-top:1px solid var(--line);
+         margin-top:18px; padding:12px 0; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  button { font:inherit; padding:7px 14px; border-radius:6px; border:1px solid var(--line);
+           background:#fff; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button:hover { filter:brightness(0.97); }
+  kbd { font:12px ui-monospace, monospace; background:#eee; border:1px solid #ccc;
+        border-radius:4px; padding:1px 5px; }
+  .meta { color:var(--muted); font-size:12px; }
+  .done { color:#1a7f37; font-weight:600; }
+  textarea { width:100%; min-height:48px; font:inherit; padding:6px; border:1px solid var(--line);
+             border-radius:6px; }
+</style>
+</head>
+<body>
+<h1>CLASP-QA — evidence-insufficiency annotation</h1>
+<div class="sub">
+  Load <code>clasp_qa.jsonl</code>, judge whether the gold answer can still be derived
+  from the modified passage, then export. Keys:
+  <kbd>1</kbd> derivable · <kbd>2</kbd> not derivable · <kbd>3</kbd> unsure ·
+  <kbd>s</kbd> skip · <kbd>b</kbd> back
+</div>
+
+<div class="card" style="margin-bottom:14px">
+  <input type="file" id="file" accept=".jsonl,.json">
+  <span class="meta" id="status">no file loaded</span>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Condition A — original passage</h2>
+    <div class="passage" id="passageA"></div>
+  </div>
+  <div class="card">
+    <h2>Condition B — evidence deleted</h2>
+    <div class="passage" id="passageB"></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:14px">
+  <div class="q" id="question"></div>
+  <div id="options"></div>
+  <div class="meta" id="meta"></div>
+</div>
+
+<div class="card" style="margin-top:14px">
+  <h2>Judgement</h2>
+  <div>1 · Can the gold answer still be derived from the condition-B passage?
+    <span id="choice" class="done"></span></div>
+  <div style="margin-top:10px">
+    <h2>2 · Is the condition-B passage still coherent?</h2>
+    <label><input type="radio" name="coh" value="yes"> yes</label>
+    <label><input type="radio" name="coh" value="partly"> partly</label>
+    <label><input type="radio" name="coh" value="no"> no</label>
+  </div>
+  <div style="margin-top:10px">
+    <h2>3 · Comment (optional)</h2>
+    <textarea id="comment" placeholder="e.g. an alternative sentence still states the year"></textarea>
+  </div>
+</div>
+
+<div class="bar">
+  <button class="primary" id="export">Export annotations (JSONL)</button>
+  <span class="meta" id="count">0 annotated</span>
+</div>
+
+<script>
+let rows = [], i = 0, ann = {};
+const LANGS = ["eng_Latn","fra_Latn","arb_Arab","spa_Latn","hin_Deva"];
+
+document.getElementById('file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const txt = r.result.trim();
+    rows = txt.startsWith('[') ? JSON.parse(txt)
+         : txt.split('\n').filter(Boolean).map(l => JSON.parse(l));
+    rows = rows.filter(x => x.condition === 'B');
+    i = 0; render();
+    document.getElementById('status').textContent = rows.length + ' condition-B records';
+  };
+  r.readAsText(f);
+});
+
+function render() {
+  if (!rows.length) return;
+  if (i >= rows.length) {
+    document.getElementById('passageA').textContent = 'Done. Export your annotations.';
+    return;
+  }
+  const b = rows[i];
+  const a = rows.find(x => x.item_id === b.item_id && x.language === b.language
+                           && x.condition === 'A');
+  document.getElementById('passageA').textContent = a ? a.passage : '(missing)';
+  document.getElementById('passageB').textContent = b.passage;
+  document.getElementById('question').textContent = b.question;
+  document.getElementById('options').innerHTML = b.options.map((o, k) =>
+    `<div class="opt ${k === b.gold_index ? 'gold' : ''}">${'ABCD'[k]}. ${escapeHtml(o)}</div>`
+  ).join('');
+  document.getElementById('meta').textContent =
+    `${b.item_id} · ${b.language} · gold=${'ABCD'[b.gold_index]} · ` +
+    `removed sentences: ${(b.evidence_sentences || []).length}`;
+  document.getElementById('choice').textContent = ann[key(b)] ? ann[key(b)].derivable : '';
+  document.getElementById('comment').value = ann[key(b)] ? (ann[key(b)].comment || '') : '';
+  document.querySelectorAll('input[name=coh]').forEach(el => {
+    el.checked = ann[key(b)] ? ann[key(b)].coherent === el.value : false;
+  });
+}
+
+function key(r) { return r.item_id + '|' + r.language; }
+function escapeHtml(s) { return s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+function record(val) {
+  const b = rows[i]; if (!b) return;
+  const coh = document.querySelector('input[name=coh]:checked');
+  ann[key(b)] = {
+    item_id: b.item_id, language: b.language,
+    derivable: val, coherent: coh ? coh.value : null,
+    comment: document.getElementById('comment').value,
+    annotator: 'A1'
+  };
+  i++; render(); updateCount();
+}
+
+function updateCount() {
+  document.getElementById('count').textContent =
+    Object.keys(ann).length + ' annotated / ' + rows.length;
+}
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA') return;
+  if (e.key === '1') record('not_derivable');
+  else if (e.key === '2') record('derivable');
+  else if (e.key === '3') record('unsure');
+  else if (e.key === 's') { i++; render(); }
+  else if (e.key === 'b') { i = Math.max(0, i - 1); render(); }
+});
+
+document.getElementById('export').addEventListener('click', () => {
+  const out = Object.values(ann).map(a => JSON.stringify(a)).join('\n') + '\n';
+  const url = URL.createObjectURL(new Blob([out], {type:'application/jsonl'}));
+  const a = document.createElement('a');
+  a.href = url; a.download = 'clasp_qa_annotations.jsonl'; a.click();
+  URL.revokeObjectURL(url);
+});
+</script>
+</body>
+</html>
