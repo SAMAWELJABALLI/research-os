@@ -38,18 +38,37 @@ def load(model_id: str):
     return model, tokenizer
 
 
-def to_bf16(model):
-    """Convert every float parameter to bfloat16 and verify it took."""
-    floaty = (mx.float32, mx.float16)
-    model.update(tree_map(lambda p: p.astype(mx.bfloat16)
-                          if getattr(p, "dtype", None) in floaty else p,
+FLOATS = (mx.float32, mx.float16, mx.bfloat16)
+
+
+def param_dtypes(model) -> dict[str, int]:
+    """Count parameters by dtype, to check what was actually loaded."""
+    counts: dict[str, int] = {}
+    for _, p in tree_flatten(model.parameters()):
+        if getattr(p, "dtype", None) in FLOATS:
+            counts[str(p.dtype)] = counts.get(str(p.dtype), 0) + 1
+    return counts
+
+
+def to_dtype(model, dtype):
+    """Cast every floating parameter and verify the cast took."""
+    model.update(tree_map(lambda p: p.astype(dtype)
+                          if getattr(p, "dtype", None) in FLOATS else p,
                           model.parameters()))
     mx.eval(model.parameters())
     wrong = {str(p.dtype) for _, p in tree_flatten(model.parameters())
-             if getattr(p, "dtype", None) in (mx.float32, mx.float16)}
+             if getattr(p, "dtype", None) in FLOATS and p.dtype != dtype}
     if wrong:
-        raise RuntimeError(f"poids restés hors bfloat16 : {wrong}")
+        raise RuntimeError(f"poids restés hors {dtype} : {wrong}")
     return model
+
+
+def to_bf16(model):
+    return to_dtype(model, mx.bfloat16)
+
+
+def to_fp32(model):
+    return to_dtype(model, mx.float32)
 
 
 def reset_peak() -> None:
