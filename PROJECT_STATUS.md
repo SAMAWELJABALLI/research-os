@@ -23,7 +23,8 @@ machine : Ollama, agent, MLX, LaTeX, données, pilote.
 | Échantillon d'annotation | 200 paires (40 par langue), versions A et B | `data/annotation_sample.jsonl` |
 | Tests | **16 passent, 1 sauté** (parité des moteurs, faute de torch ici) | `uv run pytest tests -q` |
 | Environnement | Python 3.12 verrouillé, 83 paquets | `pyproject.toml`, `uv.lock` |
-| Moteurs | MLX bf16 (≤ 4B, palier A), transformers bf16 (8B, palier B), aucun résultat quantifié | `PREREGISTRATION.md` §6.5 |
+| Moteurs | MLX (≤ 4B, palier A), transformers (8B, palier B), aucun résultat quantifié | `PREREGISTRATION.md` §6.5 |
+| Précision | bf16 écarté (6 points de bruit), fp16 en évaluation, critère écrit avant le run | `docs/06_critere_precision.md` |
 | Manuscrit | compile-squelette ; résultats, discussion, conclusion **vidés** | `paper/sections/` |
 | Bibliographie | 43 entrées ACL extraites de l'anthologie + 7 hors ACL vérifiées | `paper/references.bib` |
 | Licence des données | CC BY-SA 4.0, attribution et modifications | `data/README.md` |

@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import platform
 import resource
@@ -35,6 +36,27 @@ LANGS = ["eng_Latn", "fra_Latn", "arb_Arab", "spa_Latn", "hin_Deva"]
 # déplace les probabilités qu'on mesure. Une étude de sensibilité 4 bits est
 # autorisée, mais elle porte son propre drapeau et son propre chemin de sortie.
 ALLOWED_DTYPES = ("bfloat16",)
+
+# Un run s'arrête si le modèle ne répond plus avec des lettres : probabilités non
+# finies, hors [0,1], ou masse des options effondrée. C'est le garde-fou fp16
+# (docs/06_critere_precision.md) : certaines familles débordent, et un débordement
+# silencieux produirait des chiffres plausibles et faux.
+MASS_ABORT = 0.5
+MASS_WARN = 0.9
+
+
+def check_scores(scores: list[dict]) -> list[dict]:
+    problems = []
+    for sc in scores:
+        probs = sc["probs"]
+        if any((not math.isfinite(p)) or p < 0.0 or p > 1.0 for p in probs):
+            problems.append({"why": "probabilité non finie ou hors [0,1]", "probs": probs})
+        elif abs(sum(probs) - 1.0) > 1e-4:
+            problems.append({"why": "les probabilités ne somment pas à 1", "probs": probs})
+        m = sc.get("letter_mass")
+        if m is None or not math.isfinite(m) or m < MASS_ABORT:
+            problems.append({"why": "masse des options effondrée", "letter_mass": m})
+    return problems
 
 
 def load_transformers(model_id: str, threads: int, head_fp32: bool = False):
@@ -191,6 +213,25 @@ def main() -> None:
             for bi, batch in enumerate(batches):
                 prompts = [r["prompt"] for r in batch]
                 scores = scorer(prompts, batch[0]["_n_opts"])
+                problems = check_scores(scores)
+                if problems:
+                    guard_path = os.path.join(
+                        ROOT, "results", "logs", f"guard__{args.task}__{args.model_short}.json")
+                    os.makedirs(os.path.dirname(guard_path), exist_ok=True)
+                    with open(guard_path, "w") as g:
+                        json.dump({"backend": args.backend, "dtype": args.dtype,
+                                   "head": args.head, "task": args.task,
+                                   "rows_written": n_done, "problems": problems[:20]}, g,
+                                  indent=2)
+                    print(f"[ARRÊT] {len(problems)} valeur(s) anormale(s) : "
+                          f"{problems[0]['why']}. Journal : {guard_path}. "
+                          f"Une famille qui déborde en {args.dtype} doit passer en fp32 "
+                          f"ou être écartée (docs/06_critere_precision.md).", flush=True)
+                    sys.exit(2)
+                low = [sc["letter_mass"] for sc in scores if sc["letter_mass"] < MASS_WARN]
+                if low and n_done == 0:
+                    print(f"  [avertissement] masse des options basse : {min(low):.3f}",
+                          flush=True)
                 for r, sc in zip(batch, scores):
                     n_opts = r["_n_opts"]
                     row = {

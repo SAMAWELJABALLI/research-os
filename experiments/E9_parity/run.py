@@ -1,45 +1,50 @@
-"""E9 — why do the two engines disagree, and how much does precision matter?
+"""E9 — precision of the engines, measured on the metrics we publish.
 
-The parity test failed at 1e-2. This script answers the question that decides what
-to do about it, in the order that separates a bug from a precision effect:
+bf16 moves individual probabilities by up to 6 points on uncertain items; fp16 by
+about 1. The number that decides is not the per-item gap but the effect on ECE and
+CLCD, per language and between languages, because that is what the paper reports
+and what H1-H5 test. Criterion: docs/06_critere_precision.md, written and committed
+before this script was run.
 
-  same precision, two engines  -> if they agree to <1e-4, the code is right
-  each engine bf16 vs its fp32 -> noise floor of that engine
-  bf16 + fp32 head vs fp32     -> does upcasting the last position recover precision?
-
-Five modes per engine:
+Modes per engine:
 
   fp32          reference
   bf16          weights and logits in bf16
-  bf16_head32   weights in bf16, final hidden state and output head in fp32
+  bf16_head32   bf16 weights, final hidden state and head in fp32
   fp16          weights and logits in fp16 (10 mantissa bits against 8 for bf16)
   fp16_head32   fp16 weights, fp32 head
 
-In bf16 the logits are rounded on a grid whose step is ~0.06 at magnitude 20, which
-merges options whose logits differ by less than that. Those are exactly the items
-where the model hesitates, and calibration is measured on them.
-
-Models are loaded one at a time and freed before the next.
+Usage:
 
     uv sync --extra mlx --extra transformers
-    uv run python experiments/E9_parity/run.py --model_id Qwen/Qwen2.5-0.5B-Instruct
+    uv run python experiments/E9_parity/run.py --models Qwen/Qwen2.5-0.5B-Instruct \\
+        --n_items 50
+    uv run python experiments/E9_parity/run.py --models <id> --candidate   # 20 items
 """
 from __future__ import annotations
 
 import argparse
 import gc
+import itertools
 import json
 import math
 import os
 import platform
 import sys
 
+import numpy as np
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
 from src.inference.prompts import build_prompt  # noqa: E402
+from src.metrics.calibration import ece  # noqa: E402
 
 ITEM_FILE = os.path.join(ROOT, "data", "processed", "belebele_parallel.jsonl")
+LANGS = ["eng_Latn", "fra_Latn", "arb_Arab", "spa_Latn", "hin_Deva"]
+N_BINS = 15
+TOLERANCE = 0.01  # one percentage point, see docs/06_critere_precision.md
+MASS_RANGE = (0.9, 1.0001)
 
 MODES = {"fp32": ("float32", False),
          "bf16": ("bfloat16", False),
@@ -61,19 +66,20 @@ def versions() -> dict:
     return out
 
 
-def load_items(n: int, lang: str) -> list[dict]:
-    items = [json.loads(line) for line in open(ITEM_FILE, encoding="utf-8")][:n]
-    out = []
-    for it in items:
-        L = it["langs"][lang]
-        out.append({"item_id": it["item_id"], "passage": L["passage"],
-                    "question": L["question"], "options": list(L["options"]),
-                    "gold_index": it["gold_index"]})
+def load_items(n: int, langs: list[str]) -> dict[str, list[dict]]:
+    rows = [json.loads(line) for line in open(ITEM_FILE, encoding="utf-8")][:n]
+    out = {l: [] for l in langs}
+    for it in rows:
+        for lang in langs:
+            L = it["langs"][lang]
+            out[lang].append({"item_id": it["item_id"], "passage": L["passage"],
+                              "question": L["question"], "options": list(L["options"]),
+                              "gold_index": it["gold_index"]})
     return out
 
 
-def hf_scores(model_id: str, dtype_name: str, head_fp32: bool, items: list[dict],
-              device: str) -> dict:
+def hf_scores(model_id: str, dtype_name: str, head_fp32: bool,
+              items: dict[str, list[dict]], device: str) -> dict:
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -90,42 +96,52 @@ def hf_scores(model_id: str, dtype_name: str, head_fp32: bool, items: list[dict]
     info = {"engine": "hf", "precision": dtype_name,
             "head": "float32" if head_fp32 else "model",
             "device": str(param.device), "param_dtype": str(param.dtype)}
-    rows = []
-    for it in items:
-        prompt = build_prompt(tok, it["passage"], it["question"], it["options"])
-        rows.append(score_options(model, tok, prompt, len(it["options"]), head=head))
+    by_lang = {}
+    for lang, rows in items.items():
+        out = []
+        for it in rows:
+            prompt = build_prompt(tok, it["passage"], it["question"], it["options"])
+            sc = score_options(model, tok, prompt, len(it["options"]), head=head)
+            sc["gold_index"] = it["gold_index"]
+            out.append(sc)
+        by_lang[lang] = out
     del model, head
     gc.collect()
     if device == "mps":
         torch.mps.empty_cache()
-    return {"info": info, "rows": rows}
+    return {"info": info, "by_lang": by_lang}
 
 
-def mlx_scores(model_id: str, precision: str, head_fp32: bool, items: list[dict]) -> dict:
+def mlx_scores(model_id: str, precision: str, head_fp32: bool,
+               items: dict[str, list[dict]]) -> dict:
     import mlx.core as mx
 
     from src.inference import mlx_backend
 
     model, tok = mlx_backend.load(model_id)
     loaded = mlx_backend.param_dtypes(model)
-    mlx_dtype = {"float32": mx.float32, "bfloat16": mx.bfloat16,
-                 "float16": mx.float16}[precision]
-    mlx_backend.to_dtype(model, mlx_dtype)
+    mlx_backend.to_dtype(model, {"float32": mx.float32, "bfloat16": mx.bfloat16,
+                                 "float16": mx.float16}[precision])
     head = mlx_backend.head_fp32_weight(model) if head_fp32 else None
     info = {"engine": "mlx", "precision": precision,
             "head": "float32" if head_fp32 else "model",
             "device": str(mx.default_device()),
             "param_dtypes_on_load": loaded,
             "param_dtypes_after": mlx_backend.param_dtypes(model)}
-    rows = []
-    for it in items:
-        prompt = build_prompt(tok, it["passage"], it["question"], it["options"])
-        rows.append(mlx_backend.score_batch(model, tok, [prompt], len(it["options"]),
-                                            head=head)[0])
+    by_lang = {}
+    for lang, rows in items.items():
+        out = []
+        for it in rows:
+            prompt = build_prompt(tok, it["passage"], it["question"], it["options"])
+            sc = mlx_backend.score_batch(model, tok, [prompt], len(it["options"]),
+                                         head=head)[0]
+            sc["gold_index"] = it["gold_index"]
+            out.append(sc)
+        by_lang[lang] = out
     del model, head
     gc.collect()
     mx.clear_cache()
-    return {"info": info, "rows": rows}
+    return {"info": info, "by_lang": by_lang}
 
 
 def logprobs(row: dict) -> list[float]:
@@ -134,29 +150,97 @@ def logprobs(row: dict) -> list[float]:
     return [v - z for v in row["letter_logits"]]
 
 
-def max_delta(a: dict, b: dict) -> tuple[float, int, list[float]]:
-    per_item, worst, where = [], 0.0, -1
-    for i, (x, y) in enumerate(zip(a["rows"], b["rows"])):
-        d = max(abs(u - v) for u, v in zip(x["probs"], y["probs"]))
-        per_item.append(d)
-        if d > worst:
-            worst, where = d, i
-    return worst, where, per_item
+def metrics(run: dict, langs: list[str]) -> dict:
+    """ECE and CLCD per language, and their pairwise terms."""
+    conf, correct = {}, {}
+    for lang in langs:
+        rows = run["by_lang"][lang]
+        conf[lang] = np.array([max(r["probs"]) for r in rows])
+        correct[lang] = np.array([int(max(range(len(r["probs"])),
+                                         key=r["probs"].__getitem__) == r["gold_index"])
+                                  for r in rows])
+    ece_l = {l: ece(conf[l], correct[l], n_bins=N_BINS) for l in langs}
+    stack = np.stack([conf[l] for l in langs], axis=1)
+    clcd_l = {l: float(np.mean(np.abs(stack[:, i] - stack.mean(axis=1))))
+              for i, l in enumerate(langs)}
+    pair_clcd, pair_ece_gap = {}, {}
+    for i, j in itertools.combinations(range(len(langs)), 2):
+        a, b = langs[i], langs[j]
+        pair_clcd[f"{a}|{b}"] = float(np.mean(np.abs(stack[:, i] - stack[:, j])))
+        pair_ece_gap[f"{a}|{b}"] = ece_l[a] - ece_l[b]
+    preds = {l: [max(range(len(r["probs"])), key=r["probs"].__getitem__)
+                 for r in run["by_lang"][l]] for l in langs}
+    return {"ece": ece_l, "clcd": clcd_l, "pair_clcd": pair_clcd,
+            "pair_ece_gap": pair_ece_gap, "pred": preds,
+            "mean_conf": {l: float(conf[l].mean()) for l in langs},
+            "acc": {l: float(correct[l].mean()) for l in langs}}
+
+
+def health(run: dict, langs: list[str]) -> dict:
+    bad = []
+    masses = []
+    for lang in langs:
+        for r in run["by_lang"][lang]:
+            masses.append(r["letter_mass"])
+            for p in r["probs"]:
+                if not math.isfinite(p) or p < 0 or p > 1:
+                    bad.append({"language": lang, "probs": r["probs"]})
+                    break
+    lo, hi = MASS_RANGE
+    out_of_mass = [m for m in masses if not (lo <= m <= hi)]
+    return {"nan_or_out_of_range": len(bad), "examples": bad[:3],
+            "mass_min": min(masses), "mass_max": max(masses),
+            "mass_out_of_range": len(out_of_mass)}
+
+
+def compare(run: dict, ref: dict, langs: list[str]) -> dict:
+    """How much the mode moves the metric *gaps* between languages."""
+    d = {}
+    for k in ("ece", "clcd"):
+        d[k] = {l: abs(run["m"][k][l] - ref["m"][k][l]) for l in langs}
+    d["pair_clcd"] = {p: abs(run["m"]["pair_clcd"][p] - ref["m"]["pair_clcd"][p])
+                      for p in ref["m"]["pair_clcd"]}
+    d["pair_ece_gap"] = {p: abs(run["m"]["pair_ece_gap"][p] - ref["m"]["pair_ece_gap"][p])
+                         for p in ref["m"]["pair_ece_gap"]}
+    d["worst_pair_ece"] = max(d["pair_ece_gap"].values())
+    d["worst_pair_clcd"] = max(d["pair_clcd"].values())
+    # Combien d'items changent de réponse : explique un écart de métrique, et
+    # distingue un effet de précision d'un item isolé.
+    d["argmax_flips"] = {l: sum(a != b for a, b in
+                                zip(run["m"]["pred"][l], ref["m"]["pred"][l]))
+                         for l in langs}
+    d["argmax_flips_total"] = sum(d["argmax_flips"].values())
+    return d
+
+
+def verdict(delta: dict) -> tuple[bool, str]:
+    ok = delta["worst_pair_ece"] < TOLERANCE and delta["worst_pair_clcd"] < TOLERANCE
+    return ok, (f"écart max de paire : ECE {delta['worst_pair_ece']:.4f}, "
+                f"CLCD {delta['worst_pair_clcd']:.4f} (seuil {TOLERANCE})")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model_id", default="Qwen/Qwen2.5-0.5B-Instruct")
-    ap.add_argument("--n_items", type=int, default=5)
-    ap.add_argument("--lang", default="eng_Latn")
+    ap.add_argument("--models", default="Qwen/Qwen2.5-0.5B-Instruct")
+    ap.add_argument("--n_items", type=int, default=50)
+    ap.add_argument("--langs", default=",".join(LANGS))
     ap.add_argument("--device", default="auto", choices=["auto", "mps", "cpu"])
     ap.add_argument("--engines", default="hf,mlx")
+    ap.add_argument("--modes", default="fp32,fp16,bf16")
+    ap.add_argument("--candidate", action="store_true",
+                    help="contrôle d'admission d'un modèle : 20 items, fp32 contre fp16")
+    ap.add_argument("--show_items", type=int, default=0,
+                    help="imprime le détail par item pour les N premiers items")
     ap.add_argument("--out", default=os.path.join(ROOT, "results", "logs",
                                                   "parity_diagnostic.json"))
     args = ap.parse_args()
 
-    items = load_items(args.n_items, args.lang)
+    if args.candidate:
+        args.modes, args.n_items = "fp32,fp16", 20
+    modes = [m for m in args.modes.split(",") if m]
     engines = args.engines.split(",")
+    langs = args.langs.split(",")
+    models = [m for m in args.models.split(",") if m]
 
     device = args.device
     if device == "auto":
@@ -166,63 +250,67 @@ def main() -> None:
         except ImportError:
             device = "cpu"
 
-    runs: dict[str, dict] = {}
-    for engine in engines:
-        for mode, (prec, head_fp32) in MODES.items():
-            name = f"{engine}_{mode}"
-            runs[name] = (hf_scores(args.model_id, prec, head_fp32, items, device)
-                          if engine == "hf"
-                          else mlx_scores(args.model_id, prec, head_fp32, items))
-            print(f"  {name} fait", flush=True)
+    items = load_items(args.n_items, langs)
+    report = {"device": device, "versions": versions(), "n_items": args.n_items,
+              "langs": langs, "tolerance": TOLERANCE, "models": {}}
 
-    print("\n=== moteurs, précisions et têtes réellement chargés ===")
-    for name, r in runs.items():
-        print(f"  {name:16} {r['info']}")
+    for model_id in models:
+        print(f"\n########## {model_id} ##########", flush=True)
+        per_engine: dict[str, dict] = {}
+        for engine in engines:
+            per_engine[engine] = {}
+            for mode in modes:
+                prec, head_fp32 = MODES[mode]
+                run = (hf_scores(model_id, prec, head_fp32, items, device)
+                       if engine == "hf"
+                       else mlx_scores(model_id, prec, head_fp32, items))
+                run["m"] = metrics(run, langs)
+                run["health"] = health(run, langs)
+                per_engine[engine][mode] = run
+                h = run["health"]
+                print(f"  {engine}/{mode:12} ece={ {l: round(v,4) for l,v in run['m']['ece'].items()} }"
+                      f"  masse=[{h['mass_min']:.3f},{h['mass_max']:.3f}]"
+                      f"  hors-plage={h['nan_or_out_of_range']}", flush=True)
 
-    print("\n=== probabilités et log-probabilités des options ===")
-    for i, it in enumerate(items):
-        print(f"\nitem {i} ({it['item_id']}) — or = {it['gold_index']}")
-        for name, r in runs.items():
-            row = r["rows"][i]
-            argmax = max(range(len(row["probs"])), key=row["probs"].__getitem__)
-            print(f"  {name:16} p=" + " ".join(f"{p:.4f}" for p in row["probs"])
-                  + "  logp=" + " ".join(f"{v:+.4f}" for v in logprobs(row))
-                  + f"  argmax={argmax}  masse={row['letter_mass']:.4f}")
-
-    print("\n=== écarts maximaux par rapport à fp32, même moteur ===")
-    summary = {}
-    for engine in engines:
-        ref = f"{engine}_fp32"
-        for mode in MODES:
-            name = f"{engine}_{mode}"
-            if name == ref or name not in runs or ref not in runs:
+        deltas, verdicts = {}, {}
+        for engine in engines:
+            if "fp32" not in per_engine[engine]:
                 continue
-            worst, where, per_item = max_delta(runs[name], runs[ref])
-            summary[f"{name}_vs_{ref}"] = {"max": worst, "worst_item": where,
-                                           "per_item": per_item}
-            print(f"  {engine} {mode:12} vs fp32 : {worst:.2e}  (item {where})  "
-                  + " ".join(f"{d:.1e}" for d in per_item))
+            ref = per_engine[engine]["fp32"]
+            for mode in modes:
+                if mode == "fp32":
+                    continue
+                d = compare(per_engine[engine][mode], ref, langs)
+                ok, why = verdict(d)
+                deltas[f"{engine}/{mode}"] = d
+                verdicts[f"{engine}/{mode}"] = {"adopted": ok, "reason": why}
+                print(f"  {engine}/{mode:12} vs fp32 : {why} -> "
+                      f"{'ADOPTÉ' if ok else 'REFUSÉ'}  "
+                      f"({d['argmax_flips_total']} réponse(s) changée(s) sur "
+                      f"{args.n_items * len(langs)})")
 
-    if "hf_fp32" in runs and "mlx_fp32" in runs:
-        worst, where, per_item = max_delta(runs["mlx_fp32"], runs["hf_fp32"])
-        summary["mlx_fp32_vs_hf_fp32"] = {"max": worst, "worst_item": where,
-                                          "per_item": per_item}
-        print(f"  mlx fp32 vs hf fp32 (bug)   : {worst:.2e}  (item {where})  "
-              + " ".join(f"{d:.1e}" for d in per_item))
-    for mode in MODES:
-        a, b = f"mlx_{mode}", f"hf_{mode}"
-        if a in runs and b in runs:
-            worst, where, per_item = max_delta(runs[a], runs[b])
-            summary[f"{a}_vs_{b}"] = {"max": worst, "worst_item": where,
-                                      "per_item": per_item}
-            print(f"  mlx {mode:12} vs hf {mode:12}: {worst:.2e}  (item {where})  "
-                  + " ".join(f"{d:.1e}" for d in per_item))
+        report["models"][model_id] = {
+            "runs": {f"{e}/{m}": {"info": r["info"], "metrics": r["m"],
+                                  "health": r["health"]}
+                     for e, d in per_engine.items() for m, r in d.items()},
+            "deltas": deltas, "verdicts": verdicts}
+
+        if args.show_items:
+            for engine in engines:
+                for mode in modes:
+                    print(f"\n--- {engine}/{mode} ---")
+                    for lang in langs:
+                        for i, r in enumerate(per_engine[engine][mode]["by_lang"][lang]):
+                            if i >= args.show_items:
+                                break
+                            print(f"  {lang} item {i} p="
+                                  + " ".join(f"{p:.4f}" for p in r["probs"])
+                                  + " logp=" + " ".join(f"{v:+.4f}" for v in logprobs(r))
+                                  + f" masse={r['letter_mass']:.4f}")
 
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as f:
-        json.dump({"model_id": args.model_id, "device": device,
-                   "versions": versions(), "lang": args.lang,
-                   "items": items, "runs": runs, "deltas": summary}, f, indent=1)
+        json.dump(report, f, indent=1, default=float)
     print(f"\nécrit {os.path.relpath(args.out, ROOT)}")
 
 
