@@ -42,6 +42,12 @@ GitHub (nom de dépôt), OpenAlex (titre exact), PyPI, npm.
 
 Limites de la vérification, à assumer :
 
+- **Piège des accolades.** L'anthologie protège les majuscules : « TyDi QA » y est
+  écrit `{T}y{D}i {QA}`. Une recherche naïve de « tydi » renvoie donc zéro. Les
+  comptes ci-dessus ont été refaits après suppression de toutes les accolades ;
+  `polylens`, `linguafide`, `trustlang` et `linguascope` restent à zéro. Pour
+  comparaison, la même méthode donne **109 occurrences de `clasp`** — ce qui confirme
+  que le rejet initial de CLASP était justifié.
 - L'anthologie ne contient que les métadonnées (titre, auteurs, venue). Un article
   pourrait citer « PolyLens » dans son corps sans que ce soit détectable ici.
 - La recherche web générale (DuckDuckGo) renvoie une page vide depuis ce sandbox :

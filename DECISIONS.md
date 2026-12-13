@@ -59,6 +59,22 @@ Les chiffres du manuscrit relatifs à la construction des données ont donc ét�
    rémunérés », soit dix annotateurs payants — incompatible avec un budget nul. Réécrit
    selon D5 : un ou deux annotateurs volontaires, coût en temps seulement.
 
+## 2026-12-13 — Bibliographie
+
+`paper/references.bib` et `paper/_anthology_entries.bib` n'ont pas été récupérés : le
+manuscrit citait 50 clés sans aucune entrée.
+
+- 43 entrées ont été **régénérées par extraction** depuis `anthology.bib`
+  (139 725 entrées) via `scripts/build_bib.py`. Aucune n'est saisie à la main.
+- 7 clés restent non résolues, toutes hors ACL (ICML, NeurIPS, ICLR, arXiv) :
+  `geifman2017selective`, `guo2017calibration`, `kadavath2022language`,
+  `kuhn2023semantic`, `lin2022teaching`, `wang2023selfconsistency`, `xiong2024can`.
+  L'API arXiv a renvoyé 429 (« Rate exceeded ») pendant toute la session ; aucune
+  entrée n'a donc été écrite de mémoire. Elles sortiront en `[?]` dans le PDF tant
+  qu'elles ne seront pas saisies depuis la notice de l'éditeur.
+- Deux `\ref` pointaient vers des labels inexistants (`sec:setup`, `app:ablation`) :
+  labels ajoutés.
+
 ## Déviations par rapport au pré-enregistrement
 
 Aucune : le pré-enregistrement n'est pas encore gelé.
