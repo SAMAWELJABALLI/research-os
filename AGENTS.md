@@ -29,7 +29,8 @@ répertoire de travail : aucune commande hors de ce dossier sans accord explicit
   côté transformers, la copie fp32 ne doit jamais partager le stockage du modèle
   (`copy=True`), sinon une écriture corromprait les embeddings.
 - `src/inference/run.py` : `--dtype float32` par défaut, `--device auto` (mps si
-  disponible). Les runs du palier A passent par `scripts/run_tier_a_fp32.sh`.
+  disponible). Les runs du palier A passent par `scripts/run_tier_a.sh` (un lot par langue,
+  entrée au LEDGER après chaque lot, reprise automatique).
 - Le runner s'arrête si les probabilités sont non finies ou si la masse des options
   s'effondre (`check_scores`), et écrit `results/logs/guard__*.json`.
 
