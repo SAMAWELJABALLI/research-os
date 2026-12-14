@@ -137,6 +137,17 @@ cd paper && tectonic -X compile main.tex --keep-logs   # XeTeX par défaut
   (`scripts/make_tables.py`), les annexes dans `results/appendix/`.
 - `main.pdf`, `.log`, `.blg` et `paper/tables/` sont ignorés par git.
 
+## Pièges de reproduction
+
+**Génération et padding.** `model.generate` sur un lot exige
+`tokenizer.padding_side = "left"`. Avec le padding à droite (le défaut), le modèle
+continue la séquence après les jetons de remplissage et la réponse ne dépend plus de
+la question. Le scoring par logits, lui, lit la dernière position réelle : il tolère
+le padding à droite. Les deux cas ne se corrigent pas de la même façon.
+
+**Liste de langues.** `--langs` attend des virgules, pas des espaces : `"eng_Latn
+fra_Latn"` est une seule langue inexistante et le run sort avec `total=0`.
+
 ## Piège de reproduction
 
 `data/prepare_belebele.py` convertit `correct_answer_num` (base 1) en indice base 0.
