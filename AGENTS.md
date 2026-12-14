@@ -112,6 +112,30 @@ bash scripts/anonymize.sh                  # archive de soumission anonymisée
 python3 scripts/build_bib.py --anthology /tmp/anthology.bib  # 43 entrées ACL
 ```
 
+## Construction du papier
+
+Le manuscrit se compile en **XeLaTeX**, pas en pdfLaTeX : arabe et devanagari sont dans
+le texte, et `fontspec` refuse `fontenc`. Ne jamais réintroduire `times`, `fontenc` ni
+`inputenc`.
+
+```bash
+cd paper && tectonic -X compile main.tex --keep-logs   # XeTeX par défaut
+```
+
+- `paper/acl.sty` et `paper/acl_natbib.bst` viennent de `acl-org/acl-style-files` ;
+  ne pas les éditer, les remplacer à la source.
+- `paper/fonts/` embarque Amiri et Noto Sans Devanagari : le PDF doit se compiler sur
+  une machine où ces polices ne sont pas installées. Les charger par `Path=`, pas par
+  nom.
+- bidi (tiré par polyglossia pour l'arabe) impose l'ordre des paquets : `graphicx`,
+  `xcolor`, `url`, `amsmath`, `amsthm` **avant** `polyglossia`, sinon bidi s'arrête.
+- `\artext{}` et `\hitext{}` pour tout exemple en langue ; du texte brut dans un
+  `tabular` reste dans Termes et sort en caractères manquants.
+- `\gentable{chemin}` (sans `.tex`) : `\IfFileExists`, donc le PDF compile même quand
+  un tableau n'est pas encore généré. Les tableaux sortent dans `paper/tables/`
+  (`scripts/make_tables.py`), les annexes dans `results/appendix/`.
+- `main.pdf`, `.log`, `.blg` et `paper/tables/` sont ignorés par git.
+
 ## Piège de reproduction
 
 `data/prepare_belebele.py` convertit `correct_answer_num` (base 1) en indice base 0.
