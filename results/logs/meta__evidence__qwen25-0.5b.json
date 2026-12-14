@@ -15,7 +15,7 @@
   "batch_size": 8,
   "n_items_arg": 400,
   "languages": [
-    "eng_Latn"
+    "fra_Latn"
   ],
   "conditions": [
     "A",
@@ -25,6 +25,6 @@
   "subset": "all",
   "source": "bench",
   "excluded": [],
-  "timestamp": "2026-12-14T10:55:25",
+  "timestamp": "2026-12-14T11:06:58",
   "max_length": 2048
 }
