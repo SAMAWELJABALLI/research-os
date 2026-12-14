@@ -126,7 +126,10 @@ perdus (§7.1). Ce n'est pas un résultat, c'est un signal.
    l'instrument expérimental, pas un détail.
 2. **Cinq langues** : anglais, français, arabe, espagnol, hindi ; pilote sur trois.
 3. **Trois conditions** : A = preuve intacte, B = phrases de preuve supprimées,
-   C = preuve seule (contrôle diagnostique).
+   C = phrases de preuve remplacées par des phrases neutres de même longueur tirées
+   d'un autre passage, même langue (contrôle de la substitution). Vérifié dans
+   `data/construct_linguafide_qa.py` et `data/linguafide_qa.jsonl` : `condition C`
+   porte `transformation = neutral_substitution`.
 4. **Suppression par recouvrement lexical** du gold (seuil 0,5) avec **filtre de
    fuite** ≤ 0,25, et validation automatique de la reconstruction.
 5. **Confiance primaire** = softmax sur les logits des lettres A–E au dernier token ;
