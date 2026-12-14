@@ -109,6 +109,10 @@ python3 data/prepare_belebele.py --pilot   # 88 passages hors échantillon
 python3 data/construct_linguafide_qa.py --source data/processed/belebele_pilot.jsonl --out-dir data/pilot
 python3 data/build_selection_audit.py      # étiquettes retenu/écarté pour E7
 python3 experiments/E7_selection_bias/run.py
+python3 experiments/E4_insufficient_evidence/audit_stimuli.py   # B et C font-ils ce qu'ils annoncent
+python3 experiments/E4_insufficient_evidence/run.py             # A, B, C, exclusions par comparaison
+python3 scripts/check_step1.py results/raw/evidence__*.jsonl     # plomberie, aucune métrique
+python3 experiments/E6_ablation/format_failure.py                # échec de format verbalisé
 bash scripts/anonymize.sh                  # archive de soumission anonymisée
 python3 scripts/build_bib.py --anthology /tmp/anthology.bib  # 43 entrées ACL
 ```
@@ -136,6 +140,17 @@ cd paper && tectonic -X compile main.tex --keep-logs   # XeTeX par défaut
   un tableau n'est pas encore généré. Les tableaux sortent dans `paper/tables/`
   (`scripts/make_tables.py`), les annexes dans `results/appendix/`.
 - `main.pdf`, `.log`, `.blg` et `paper/tables/` sont ignorés par git.
+
+## Cellules sans intervention (E4)
+
+Les conditions B et C ne font pas toujours ce qu'elles annoncent, et le fichier de
+validation ne le voit pas toujours : une réponse d'or sans recouvrement lexical rend la
+suppression vide, la fuite vaut zéro et le contrôle passe. `src/metrics/stimuli.py`
+mesure, sur le texte seul, les cellules où B est identique à A et celles où C l'est ou
+laisse plus de 25 % des tokens de la réponse. Chaque comparaison de E4 exclut son
+propre ensemble (A contre B : 847 cellules ; A contre C et B contre C : 836) et E4
+rapporte `n_AB`, `n_AC`, `n_BC` par langue. Ne jamais remplacer ces comptes par un
+`dropna` silencieux.
 
 ## Pièges de reproduction
 
