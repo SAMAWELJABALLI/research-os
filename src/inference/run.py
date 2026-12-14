@@ -317,6 +317,10 @@ def main() -> None:
                           flush=True)
         elif args.task == "verbalized":
             from src.inference.scoring import extract_verbalized
+            # Génération : padding à gauche obligatoire. Avec le padding à droite,
+            # le modèle continue la séquence après les jetons de remplissage et la
+            # réponse générée ne dépend plus de la question.
+            tokenizer.padding_side = "left"
             batches = make_batches(todo, tokenizer, args.batch_size)
             for batch in batches:
                 enc = tokenizer([r["prompt"] for r in batch], return_tensors="pt",
