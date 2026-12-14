@@ -1,0 +1,22 @@
+nohup: ignoring input
+=== qwen25-0.5b / eng_Latn / A,B,C ===
+ledger: ok qwen25-0.5b eng_Latn rows=513
+[qwen25-0.5b eng_Latn] ok en 700s
+[commit] 513 lignes dans results/raw/evidence__qwen25-0.5b.jsonl
+=== qwen25-0.5b / fra_Latn / A,B,C ===
+ledger: ok qwen25-0.5b fra_Latn rows=1026
+[qwen25-0.5b fra_Latn] ok en 974s
+[commit] 1026 lignes dans results/raw/evidence__qwen25-0.5b.jsonl
+=== qwen25-0.5b / arb_Arab / A,B,C ===
+ledger: ok qwen25-0.5b arb_Arab rows=1539
+[qwen25-0.5b arb_Arab] ok en 1027s
+[commit] 1539 lignes dans results/raw/evidence__qwen25-0.5b.jsonl
+=== qwen25-0.5b / spa_Latn / A,B,C ===
+ledger: ok qwen25-0.5b spa_Latn rows=2052
+[qwen25-0.5b spa_Latn] ok en 974s
+[commit] 2052 lignes dans results/raw/evidence__qwen25-0.5b.jsonl
+=== qwen25-0.5b / hin_Deva / A,B,C ===
+ledger: ok qwen25-0.5b hin_Deva rows=2565
+[qwen25-0.5b hin_Deva] ok en 2512s
+[commit] 2565 lignes dans results/raw/evidence__qwen25-0.5b.jsonl
+étape 1 terminée

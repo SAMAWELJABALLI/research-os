@@ -359,6 +359,7 @@ conclusion principale.
 | 2026-12-14 | **§12.3.4 : condition C rapportée séparément dans E4**, avec comparaison B contre C et interprétation attendue écrite avant le run. Aucun seuil nouveau | décision du porteur de projet : C est le contrôle de longueur qui sépare « preuve absente » de « passage raccourci » |
 | 2026-12-14 | **§12.3.5 : deux scripts d'analyse de signaux** (lettres vs option complète, lettres vs verbalisée), appariés par item et par langue, testés sur données synthétiques. Échecs de format comptés, jamais imputés | `make_tables.py` attendait ces lignes sans qu'aucun script ne les produise |
 
+| 2026-12-14 | **§12.4 : audit lexical des stimuli et exclusions par comparaison.** 8 cellules sans suppression en B (déjà consignées), 19 en C dont 11 avec fuite de la réponse d'or > 0,25. Chaque comparaison exclut ses propres cellules ; les comptes sont rapportés. Aucune donnée n'est modifiée | la condition C n'était pas auditée : sans ce contrôle, une cellule où la preuve est encore présente aurait compté comme un contrôle de longueur réussi |
 ### 12.1 Critère d'adoption de fp16, fixé avant le run de décision
 
 Daté du 2026-12-13. Écrit et commité **avant** l'exécution de E9 sur 50 items ; le
@@ -649,3 +650,44 @@ n'utilise que les items lus par un motif ; `n_total` est écrit à côté de `n`
 écrivent `results/tables/table8_ablation.csv`, une ligne par (modèle, langue,
 comparaison). Tests : `tests/test_extraction_analysis.py`, sur données synthétiques
 seulement.
+
+### 12.4 Audit lexical des stimuli, écrit avant la première exécution de E4
+
+L'audit ne fait intervenir aucun modèle : il compare les textes des conditions A, B et
+C du jeu gelé (`experiments/E4_insufficient_evidence/audit_stimuli.py`, table
+`results/tables/stimuli_audit.csv`, 855 cellules = 171 items × 5 langues).
+
+**Ce qui a été trouvé.** Huit cellules (7 hindi, 1 arabe) ont B identique à A : la
+réponse d'or ne partage aucun token avec les phrases du passage, la suppression
+calculée est vide, la fuite résiduelle vaut zéro et le contrôle du constructeur passe.
+Elles sont déjà consignées dans `data/metadata/linguafide_qa_validation.json`
+(`no_evidence_removed`) et E4 les écartait déjà.
+
+La condition C, elle, n'était auditée nulle part. Dix-neuf cellules ont C identique à A
+ou une fuite de la réponse d'or supérieure à 0,25, dont une à 1,00 — la réponse est
+entièrement présente dans C. Répartition : hindi 11, anglais 3, français 3, espagnol 1,
+arabe 1. Les 8 cellules de B sont incluses dans ces 19 ; onze sont propres à C
+(hindi 4, anglais 3, français 3, espagnol 1).
+
+**Règle, appliquée par comparaison.** Elle est calculée par
+`src/metrics/stimuli.py::ineffective_cells`, jamais écrite en dur :
+
+| Comparaison | Cellules écartées | n |
+|---|---|---|
+| A contre B | B sans effet | 847 |
+| A contre C | C sans effet ou fuite > 0,25 | 836 |
+| B contre C | union des deux | 836 |
+
+Le seuil 0,25 est celui du constructeur pour B, appliqué à C ; il porte sur le texte,
+pas sur les prédictions. Les cellules écartées sont comptées par langue dans
+`table6_evidence.csv` (`n_AB`, `n_AC`, `n_BC`) et listées par modèle et par langue dans
+`e4_details.json`. Aucune donnée n'est modifiée, aucune empreinte ne change, E1 n'est
+pas relancé.
+
+**Conséquence sur la lecture.** Les taux de E4 sont conditionnels à 836 cellules sur
+855. L'écart B − C reste la quantité qui sépare « preuve absente » de « passage
+raccourci », et la corrélation de rang entre longueur relative de C et écart B − C est
+rapportée à titre descriptif, sans seuil (§12.3.4).
+
+**Ce que cela ne corrige pas.** Le constructeur ne signale pas la fuite de C ; un
+prochain jeu devra l'ajouter à `problems`. Le jeu gelé, lui, reste tel quel.
