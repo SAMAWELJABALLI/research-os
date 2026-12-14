@@ -4,20 +4,55 @@
 % replace with \usepackage{acl} for the camera-ready.
 \usepackage[review]{acl}
 
-\usepackage{times}
-\usepackage{latexsym}
-\usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
+% Compilation en XeLaTeX. Pas de fontenc ni d'inputenc : sous XeTeX, la police
+% porte l'encodage et le source est déjà en UTF-8.
+\usepackage{fontspec}
+
+% Tout paquet que bidi remodèle doit être chargé avant lui, sinon bidi s'arrête
+% sur un « loaded after bidi » : graphicx, xcolor, url, amsmath sont concernés.
+% D'où l'ordre : paquets ordinaires, puis polyglossia (qui charge bidi).
+\usepackage{amsmath,amssymb,amsthm}
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{multirow}
-\usepackage{amsmath,amssymb}
 \usepackage{xcolor}
 \usepackage{url}
 \usepackage{enumitem}
 \usepackage{array}
 \usepackage{threeparttable}
+\usepackage{fvextra}
+
+\usepackage{polyglossia}
+\setmainlanguage{english}
+\setotherlanguage{arabic}
+\setotherlanguage{hindi}
+
+% Polices embarquées dans paper/fonts/ : le PDF doit se compiler sur une machine
+% qui n'a ni Amiri ni Noto installés. Termes garde l'aspect Times attendu par ACL.
+\setmainfont{texgyretermes}[Extension=.otf,
+  UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\newfontfamily\arabicfont[Path=fonts/, Extension=.ttf, Script=Arabic]{Amiri-Regular}
+\newfontfamily\devanagarifont[Path=fonts/, Extension=.ttf, Script=Devanagari]{NotoSansDevanagari-Regular}
+
+% Exemples en langue : \artext{} bascule en arabe et en sens droite-gauche,
+% \hitext{} en devanagari. Les appeler plutôt que de coller du texte brut,
+% pour que la police et le sens soient toujours ceux déclarés ci-dessus.
+\newcommand{\artext}[1]{\textarabic{#1}}
+\newcommand{\hitext}[1]{\texthindi{#1}}
+
+\newtheorem{proposition}{Proposition}
+
+% Les tableaux sont produits par les scripts d'export dans results/. Le PDF doit
+% se compiler même quand un tableau manque : on affiche alors un cadre explicite
+% plutôt que de laisser LaTeX échouer sur un \input introuvable.
+\newcommand{\gentable}[1]{%
+  \IfFileExists{#1.tex}{\input{#1.tex}}{%
+    \begin{center}\fbox{\parbox{0.85\linewidth}{\centering\small
+    \textbf{Tableau non encore généré.}\\
+    \texttt{\detokenize{#1}}.tex sera produit par le script d'export ; le PDF est
+    compilé sans.}}\end{center}}}
 
 \setlist[itemize]{leftmargin=1.2em,topsep=2pt,itemsep=1pt,parsep=0pt}
 \setlist[enumerate]{leftmargin=1.4em,topsep=2pt,itemsep=1pt,parsep=0pt}

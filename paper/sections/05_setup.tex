@@ -14,22 +14,35 @@ personal account, and we did not request that.
 
 \begin{table}[t]
 \centering
-\small
-\begin{tabular}{@{}lllrl@{}}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llll@{}}
 \toprule
-Model & Params & Revision & Licence & Ctx \\
+Model & Params & Revision & Licence \\
 \midrule
-Qwen2.5-1.5B-Instruct & 1.54B & \texttt{989aa79} & Apache-2.0 & 32k \\
-Qwen2.5-3B-Instruct   & 3.09B & \texttt{aa8e725} & Qwen      & 32k \\
-Qwen3-4B-Instruct-2507& 4.02B & \texttt{cdbee75} & Apache-2.0 & 256k \\
-Phi-4-mini-instruct   & 3.84B & \texttt{cfbefac} & MIT       & 128k \\
+Qwen2.5-1.5B-Instruct & 1.54B & \texttt{989aa79} & Apache-2.0 \\
+Qwen2.5-3B-Instruct   & 3.09B & \texttt{aa8e725} & Qwen \\
+Qwen3-4B-Instruct-2507& 4.02B & \texttt{cdbee75} & Apache-2.0 \\
+Phi-4-mini-instruct   & 3.84B & \texttt{cfbefac} & MIT \\
 \bottomrule
 \end{tabular}
 \caption{Models. Revisions are the first seven characters of the Hugging Face commit
-hash; all runs use \texttt{bfloat16} weights, SDPA attention, greedy decoding and a
-single forward pass per item. ``Qwen'' is the Qwen research licence.}
+hash; every model accepts at least 32k tokens, well above the 2{,}048-token cap used
+here. Every reported run uses \texttt{float32} weights (Section~\ref{sec:precision}),
+SDPA attention, greedy decoding and a single forward pass per item. ``Qwen'' is the Qwen research licence.}
 \label{tab:models}
 \end{table}
+
+\subsection{Numerical precision}
+\label{sec:precision}
+
+Every reported number comes from \texttt{float32} weights and activations. Reduced
+precision was measured during the pilot and rejected as the primary setting:
+\texttt{bfloat16} shifted the option probabilities enough to change the chosen option on
+a non-trivial share of uncertain items, and \texttt{float16} overflowed the option logits
+on the larger family. A family therefore has to pass a parity check against its own
+\texttt{float32} reference before any of its numbers enter a table
+(Appendix~\ref{app:precision}).
 
 \subsection{Prompts and inference}
 

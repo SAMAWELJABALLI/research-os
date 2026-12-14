@@ -17,20 +17,20 @@ D) \{option 4\}\\
 Answer:
 \end{quote}
 
-For condition B a fifth line \texttt{E) \{abstention option\}} is added, with the
-following strings per language (author-translated, not taken from a validated
-translation memory):
+For condition B a fifth line \texttt{E)} is added, holding the abstention option,
+with the following strings per language (author-translated, not taken from a
+validated translation memory):
 
-\begin{center}\small
-\begin{tabular}{@{}ll@{}}
+\begin{center}\footnotesize
+\begin{tabular}{@{}l p{0.72\linewidth}@{}}
 \toprule
 Language & Abstention option \\
 \midrule
 English & Cannot be determined from the passage \\
 French  & Impossible à déterminer à partir du passage \\
 Spanish & No se puede determinar a partir del pasaje \\
-Arabic  & \RL{لا يمكن تحديد ذلك من النص} \\
-Hindi   & पाठ से निर्धारित नहीं किया जा सकता \\
+Arabic  & \artext{لا يمكن تحديد ذلك من النص} \\
+Hindi   & \hitext{पाठ से निर्धारित नहीं किया जा सकता} \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -65,7 +65,7 @@ the two.
 \begin{table}[h]
 \centering
 \small
-\input{tables/table_extraction}
+\gentable{tables/table_extraction}
 \caption{Confidence-extraction comparison on the shared subset (30 items per language,
 Qwen2.5-1.5B). AUROC is the ability of the confidence score to separate correct from
 incorrect answers.}
@@ -94,7 +94,7 @@ pair.
 
 \section{Reproduction}
 
-\begin{verbatim}
+\begin{Verbatim}[breaklines=true, breakanywhere=true, fontsize=\footnotesize]
 python3 data/download.py                # fetch Belebele
 python3 data/prepare_belebele.py 400    # sample + alignment checks
 python3 data/construct_linguafide_qa.py      # build conditions A/B/C
@@ -109,4 +109,20 @@ python3 experiments/E5_calibration_interventions/run.py
 python3 experiments/E6_ablation/run.py
 python3 scripts/make_tables.py && python3 scripts/make_figures.py
 cd paper && latexmk -pdf main.tex
-\end{verbatim}
+\end{Verbatim}
+
+\section{Numerical precision}
+\label{app:precision}
+
+A family is compared with its own \texttt{float32} reference on the same items, same
+engine, same prompts. The comparison covers the mean absolute shift in confidence, the
+shift in calibration bias, the shift in Brier score, and the share of items whose chosen
+option changes. A reduced-precision family is admitted only if the upper bound of the
+bootstrap interval of each criterion stays below the thresholds fixed in the
+pre-registration; \texttt{bfloat16} is reported for description and was never a
+candidate. The table is produced by \texttt{experiments/E9\_parity/appendix.py} and is
+included only once that analysis has been validated, so that a draft never carries a
+number that has not passed its gate.
+
+% Activé après validation de l'analyse de parité :
+% \gentable{../results/appendix/precision_numerique}

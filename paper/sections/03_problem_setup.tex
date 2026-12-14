@@ -27,9 +27,10 @@ than assumed.
 
 For item $i$, with confidence $c_{i\ell}$ in each of $L$ languages,
 \begin{equation}
-\clcd_i \;=\; \frac{2}{L(L-1)} \sum_{\ell < \ell'} \left| c_{i\ell} - c_{i\ell'} \right|,
-\qquad
-\clcd \;=\; \frac{1}{N}\sum_i \clcd_i .
+\begin{aligned}
+\clcd_i &= \frac{2}{L(L-1)} \sum_{\ell < \ell'} \left| c_{i\ell} - c_{i\ell'} \right|,\\
+\clcd &= \frac{1}{N}\sum_{i=1}^{N} \clcd_i .
+\end{aligned}
 \end{equation}
 $\clcd_i$ is the mean absolute pairwise difference, a special case of the Gini mean
 difference. We do not present it as a new statistic. What matters is the design in
