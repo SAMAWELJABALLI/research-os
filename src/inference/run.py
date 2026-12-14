@@ -26,11 +26,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 
 from src.inference.batching import make_batches  # noqa: E402
-from src.metrics.loader import selection_sets  # noqa: E402
+from src.metrics.loader import secondary_subset, selection_sets  # noqa: E402
 from src.inference.prompts import (ABSTAIN_OPTION, build_prompt,  # noqa: E402
                                    build_verbalized_messages)
 
 LANGS = ["eng_Latn", "fra_Latn", "arb_Arab", "spa_Latn", "hin_Deva"]
+
+# Conditions lues par défaut. La tâche verbalisée ne mesure que A : la comparaison
+# lettres vs verbalisée se fait sur les mêmes items et la même condition que E4-A.
+DEFAULT_CONDITIONS = {"main": ("A",), "pilot": ("A",), "evidence": ("A", "B"),
+                      "verbalized": ("A",), "textscore": ("A",)}
 
 # Le pré-enregistrement impose des modèles non quantifiés : la quantification
 # déplace les probabilités qu'on mesure. Une étude de sensibilité 4 bits est
@@ -122,9 +127,16 @@ def load_mlx(model_id: str, head_fp32: bool = False, dtype: str = "bfloat16"):
     return model, tokenizer, scorer, {"mlx": mlx_version, "quantized": False}
 
 
+def subset_ids(name: str) -> set[str]:
+    if name == "secondary":
+        return secondary_subset()
+    return selection_sets()[name]
+
+
 def load_records(task: str, n_items: int, langs: list[str],
-                 subset: str = "all") -> list[dict]:
-    if task == "pilot":
+                 subset: str = "all", conditions: tuple[str, ...] | None = None,
+                 source: str = "bench") -> list[dict]:
+    if task == "pilot" or source == "pilot":
         path = os.path.join(ROOT, "data", "pilot", "pilot.jsonl")
         recs = [json.loads(line) for line in open(path, encoding="utf-8")]
         return [r for r in recs if r["language"] in langs and r["condition"] == "A"]
@@ -133,7 +145,7 @@ def load_records(task: str, n_items: int, langs: list[str],
         path = os.path.join(ROOT, "data", "processed", "belebele_parallel.jsonl")
         items = [json.loads(line) for line in open(path, encoding="utf-8")][:n_items]
         if subset != "all":
-            keep = selection_sets()[subset]
+            keep = subset_ids(subset)
             items = [it for it in items if it["item_id"] in keep]
         out = []
         for it in items:
@@ -145,14 +157,19 @@ def load_records(task: str, n_items: int, langs: list[str],
         return out
     path = os.path.join(ROOT, "data", "linguafide_qa", "linguafide_qa.jsonl")
     recs = [json.loads(line) for line in open(path, encoding="utf-8")]
-    recs = [r for r in recs if r["language"] in langs and r["condition"] in ("A", "B")]
+    conds = conditions or DEFAULT_CONDITIONS[task]
+    recs = [r for r in recs if r["language"] in langs and r["condition"] in conds]
     keep = set(sorted({r["item_id"] for r in recs})[:n_items])
+    if subset != "all":
+        keep &= subset_ids(subset)
     return [r for r in recs if r["item_id"] in keep]
 
 
 def prepare(task, records, tokenizer):
     for r in records:
-        n_opts = 5 if task == "evidence" else 4
+        # verbalized : mêmes cinq options que E4-A, sinon la comparaison
+        # lettres vs verbalisée porterait sur deux tâches différentes
+        n_opts = 5 if task in ("evidence", "verbalized") else 4
         options = list(r["options"]) + ([ABSTAIN_OPTION[r["language"]]] if n_opts == 5 else [])
         r["_options"] = options
         r["_n_opts"] = n_opts
@@ -173,8 +190,17 @@ def main() -> None:
                     choices=["main", "evidence", "textscore", "verbalized", "pilot"])
     ap.add_argument("--n_items", type=int, default=250)
     ap.add_argument("--langs", default=",".join(LANGS))
-    ap.add_argument("--subset", default="all", choices=["all", "retained", "excluded"],
-                    help="tâche main : tous les items, les 171 retenus ou les 229 écartés")
+    ap.add_argument("--subset", default="all",
+                    choices=["all", "retained", "excluded", "secondary"],
+                    help="tous les items, les retenus, les écartés (E7), ou le "
+                         "sous-ensemble secondaire de 50 items (data/metadata/secondary_subset.json)")
+    ap.add_argument("--conditions", default=None,
+                    help="conditions à lire, ex. A,B,C. Défaut par tâche : evidence A,B ; "
+                         "verbalized, textscore et main A")
+    ap.add_argument("--source", default="bench", choices=["bench", "pilot"],
+                    help="pilot : items hors benchmark (data/pilot), pour tester un format")
+    ap.add_argument("--exclude", default="",
+                    help="item_id à écarter, séparés par des virgules (ex. l'exemple few-shot)")
     ap.add_argument("--backend", default="transformers", choices=["transformers", "mlx"],
                     help="mlx : Apple Silicon, un prompt à la fois, sans quantification")
     ap.add_argument("--dtype", default="float32", choices=ALLOWED_DTYPES,
@@ -207,7 +233,12 @@ def main() -> None:
             except json.JSONDecodeError:
                 continue
 
-    records = load_records(args.task, args.n_items, langs, args.subset)
+    conditions = tuple(args.conditions.split(",")) if args.conditions else None
+    records = load_records(args.task, args.n_items, langs, args.subset,
+                           conditions, args.source)
+    excluded = {x for x in args.exclude.split(",") if x}
+    if excluded:
+        records = [r for r in records if r["item_id"] not in excluded]
     todo = [r for r in records if (r["item_id"], r["language"], r["condition"]) not in done]
     print(f"[{args.model_short}/{args.task}] total={len(records)} done={len(done)} "
           f"todo={len(todo)}", flush=True)
@@ -227,7 +258,10 @@ def main() -> None:
         "python": platform.python_version(),
         "cpu_count": os.cpu_count(), "threads": args.threads,
         "batch_size": args.batch_size, "n_items_arg": args.n_items,
-        "languages": langs, "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "languages": langs, "conditions": list(conditions or DEFAULT_CONDITIONS[args.task]),
+        "subset": args.subset, "source": args.source,
+        "excluded": sorted(excluded),
+        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "max_length": 2048,
     }
     with open(os.path.join(ROOT, "results", "logs",
@@ -305,6 +339,8 @@ def main() -> None:
                         "confidence": (parsed["confidence_pct"] / 100.0
                                        if parsed["confidence_pct"] is not None else None),
                         "parse_ok": letter is not None and parsed["confidence_pct"] is not None,
+                        "pattern": parsed["pattern"], "ambiguous": parsed["ambiguous"],
+                        "letters_seen": parsed["letters_seen"],
                         "correct": int(pred == r["gold_index"]),
                     }
                     f.write(json.dumps(row, ensure_ascii=False) + "\n")

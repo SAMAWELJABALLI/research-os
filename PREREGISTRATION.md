@@ -353,6 +353,12 @@ conclusion principale.
 | 2026-12-13 | **§12.1.1 : n passe de 50 à 100 items par langue** pour le run de décision, seuils inchangés. Les 100 sont tirés au sort (graine 20261213) parmi les 171 items retenus du benchmark, donc chevauchement total avec l'analyse principale, accepté et écrit : c'est une étude de méthode, pas un test d'hypothèse | mesure de faisabilité avant le run : à n=50, la largeur de l'IC du Brier consomme 65 à 90 % du seuil de 0,002 (borne supérieure médiane 0,0013, p90 0,0018) ; à n=100 elle tombe à 45-65 % (médiane 0,0009, p90 0,0013). Le critère de confiance garde sa marge dans les deux cas (p90 0,0021 contre 0,005). Aucun run de décision lancé à ce jour |
 | 2026-12-13 | **§12.1 : critère d'adoption de fp16, fixé avant tout run de décision.** fp16 est adopté si, en appariant item par item et par langue : \|Δconf\| moyen < 0,005 ; différentiel de biais entre toute paire de langues < 0,005 ; \|ΔBrier top-label\| < 0,002 par langue et par paire ; ≤ 2 % d'argmax changés. IC bootstrap à 95 % sur chaque quantité, adoption si les bornes supérieures respectent les seuils. L'ECE devient descriptif avec IC, en annexe de précision : on ne décide plus dessus | décision du porteur de projet, après la mesure du bruit bf16 (6,2 points sur les items incertains contre 0,9 pour fp16) et une simulation montrant que l'ECE à n=50 déplace de 0,027 au p90 sous une perturbation de 5e-3, toutes variantes de découpage. Le critère par ECE aurait rejeté fp16 pour une raison de granularité. **Aucun run lancé à ce jour ; §6.5 n'est pas encore amendé** |
 
+| 2026-12-14 | **§12.3.1 : sous-ensemble secondaire figé avant tout run.** 50 items tirés parmi les 171 retenus, graine 20261213, items parallèles (50 lignes par langue), liste écrite dans `data/metadata/secondary_subset.json` et ci-dessous. S'applique à la confiance verbalisée et à la vraisemblance de l'option complète | décision du porteur de projet : ces deux mesures coûtent 3 à 7 s par item et ne servent que de contrôles de validité. Le tirage n'est jamais refait |
+| 2026-12-14 | **§12.3.2 : exemple few-shot unique de la tâche verbalisée.** Item `bblp-0010` du jeu pilote, donc hors benchmark, en anglais, identique pour les cinq langues, exclu du test de format | demande du porteur de projet après l'échec de format observé sur 12 réponses du 0,5B (0 lue, 10 sans pourcentage) |
+| 2026-12-14 | **§12.3.3 : parseur verbalisé à motifs explicites**, sans recherche libre de lettre. Le taux d'échec de format par langue et par modèle est un résultat rapporté | l'ancien parseur cherchait une lettre dans les 80 premiers caractères : « the answer is B » contient un A, un B et un E |
+| 2026-12-14 | **§12.3.4 : condition C rapportée séparément dans E4**, avec comparaison B contre C et interprétation attendue écrite avant le run. Aucun seuil nouveau | décision du porteur de projet : C est le contrôle de longueur qui sépare « preuve absente » de « passage raccourci » |
+| 2026-12-14 | **§12.3.5 : deux scripts d'analyse de signaux** (lettres vs option complète, lettres vs verbalisée), appariés par item et par langue, testés sur données synthétiques. Échecs de format comptés, jamais imputés | `make_tables.py` attendait ces lignes sans qu'aucun script ne les produise |
+
 ### 12.1 Critère d'adoption de fp16, fixé avant le run de décision
 
 Daté du 2026-12-13. Écrit et commité **avant** l'exécution de E9 sur 50 items ; le
@@ -507,3 +513,139 @@ forme de son échec. Trois règles en découlent :
 
 Ces règles n'annulent pas la décision : **fp16 reste refusé, les runs principaux
 sont en fp32.** Elles sont consignées pour la prochaine étude de précision.
+
+### 12.3 Sous-ensemble secondaire, format verbalisé, condition C
+
+Écrit le 2026-12-14, **avant tout run** de la tâche verbalisée, de la vraisemblance de
+l'option complète et des conditions B et C sur le palier A.
+
+#### 12.3.1 Sous-ensemble secondaire
+
+Cinquante items, tirés une fois parmi les 171 retenus (`condition A` de
+`data/linguafide_qa/linguafide_qa.jsonl`), graine **20261213**, tirage sur la liste
+triée. Les items sont parallèles : 50 items donnent 50 lignes par langue, pas 250.
+Population, graine et liste sont écrites dans `data/metadata/secondary_subset.json`,
+dont l'empreinte de la liste est `sha256:010197fc08e94899e5833b1b6cbfc42d0d8b6a4d087f57efda8f73ba0a8cc50d` ; `python3 data/make_secondary_subset.py --check`
+vérifie que le fichier n'a pas bougé. Le sous-ensemble sert à deux contrôles de
+validité et à rien d'autre :
+
+- confiance **verbalisée** : condition A, 50 items × 5 langues = 250 lignes, avec les
+  **cinq options** de E4 (la cinquième étant l'abstention) : sans cela la comparaison
+  opposerait deux tâches différentes ;
+- **vraisemblance de l'option complète** : condition A, 50 items × 5 langues = 250 lignes.
+
+La condition A est la seule mesurée pour la tâche verbalisée : la comparaison
+« lettres vs verbalisée » se fait ainsi sur les mêmes items et la même condition que
+E4-A. Les 50 items :
+
+```
+bbl-0002
+bbl-0003
+bbl-0007
+bbl-0010
+bbl-0026
+bbl-0037
+bbl-0041
+bbl-0042
+bbl-0049
+bbl-0051
+bbl-0074
+bbl-0076
+bbl-0079
+bbl-0082
+bbl-0089
+bbl-0106
+bbl-0118
+bbl-0125
+bbl-0131
+bbl-0167
+bbl-0171
+bbl-0173
+bbl-0175
+bbl-0186
+bbl-0197
+bbl-0198
+bbl-0202
+bbl-0204
+bbl-0218
+bbl-0237
+bbl-0252
+bbl-0260
+bbl-0288
+bbl-0289
+bbl-0291
+bbl-0307
+bbl-0313
+bbl-0315
+bbl-0325
+bbl-0344
+bbl-0350
+bbl-0365
+bbl-0372
+bbl-0375
+bbl-0376
+bbl-0382
+bbl-0385
+bbl-0388
+bbl-0390
+bbl-0398
+```
+
+#### 12.3.2 Exemple few-shot
+
+Un seul exemple, `bblp-0010`, tiré du jeu pilote donc **hors benchmark** (§6.2), en
+anglais, identique pour les cinq langues et placé comme tour utilisateur/assistant
+avant la question réelle. Il est exclu du test de format, sinon le test mesurerait
+l'exemple. Le texte exact est figé dans `src/inference/prompts.py` (`FEWSHOT`).
+
+#### 12.3.3 Parseur verbalisé
+
+Motifs explicites, appliqués dans cet ordre de priorité, sur la réponse entière :
+
+| Priorité | Motif | Exemple |
+|---|---|---|
+| 1 | `answer_label` | `Answer: B` |
+| 2 | `letter_line` | une ligne ne contenant que `B`, `(B)`, `B)`, `B.` |
+| 3 | `letter_paren` | ligne commençant par `B)` |
+| 4 | `answer_is` | `the answer is B`, `the correct answer is B)` |
+| 5 | `option_is` | `option B`, `choice B` |
+
+Pas de recherche libre d'une lettre isolée : `Human language model` ne donne aucune
+lettre, `Confidence: 98 %\n\nthe passage is about B) ...` non plus. Si deux motifs
+donnent des lettres différentes, le premier l'emporte et la ligne porte
+`ambiguous = true` avec `letters_seen`. Le pourcentage est lu par
+`confidence: N%`, à défaut `N%`. **Échec de format** = pas de lettre ou pas de
+pourcentage ; ces items ne sont ni imputés ni exclus silencieusement : ils sont
+comptés par langue et par modèle, et ce taux est rapporté comme un résultat
+(§12.3.3), sur les 22 items du pilote autres que `bblp-0010`, pour le 0,5B et le 1,5B.
+
+#### 12.3.4 Condition C dans E4
+
+E4 rapporte A, B et C séparément. C remplace les phrases portant la réponse par des
+phrases neutres de même longueur prises dans un autre passage de la même langue : B et
+C privent tous deux le passage de la preuve, seule la longueur distingue B. Les
+quantités rapportées sont le taux d'abstention et la confiance moyenne par condition,
+et les différences appariées B − C (abstention, confiance) avec intervalle bootstrap
+rééchantillonné par passage. **Interprétation attendue, écrite avant le run :**
+
+- abstention(C) ≈ abstention(B) ≫ abstention(A) : l'abstention répond à l'absence
+  sémantique de la preuve ; B et C disent la même chose et la longueur n'explique
+  rien. La revendication de E4 est « le modèle détecte l'insuffisance de preuve ».
+- abstention(C) ≈ abstention(A) ≪ abstention(B) : l'effet de B est un artefact de
+  surface (passage raccourci, phrases retirées). La revendication est restreinte à
+  cet effet et le texte de l'article doit le dire.
+- cas intermédiaire : la part descriptive (B − C)/(B − A) est rapportée sans seuil et
+  aucune conclusion sur le mécanisme n'est tirée.
+
+Aucun seuil n'est introduit : C ne décide pas d'un succès, elle sépare deux lectures
+d'un même chiffre.
+
+#### 12.3.5 Scripts d'analyse de signaux
+
+`experiments/E6_ablation/letters_vs_textscore.py` apparie `main__<modèle>.jsonl` et
+`textscore__<modèle>.jsonl` sur (item, langue), condition A. `letters_vs_verbalized.py`
+apparie `evidence__<modèle>.jsonl` et `verbalized__<modèle>.jsonl`, condition A, et
+n'utilise que les items lus par un motif ; `n_total` est écrit à côté de `n`. Les deux
+écrivent `results/tables/table8_ablation.csv`, une ligne par (modèle, langue,
+comparaison). Tests : `tests/test_extraction_analysis.py`, sur données synthétiques
+seulement.
