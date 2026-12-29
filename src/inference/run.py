@@ -250,6 +250,11 @@ def main() -> None:
     print(f"[{args.model_short}/{args.task}] total={len(records)} done={len(done)} "
           f"todo={len(todo)}", flush=True)
 
+    if not todo:
+        # Ne pas écraser meta__ et timing__ : ils décrivent le run qui a produit les lignes.
+        print("rien à faire : toutes les lignes sont déjà écrites", flush=True)
+        return
+
     head_fp32 = args.head == "float32"
     loader = load_mlx if args.backend == "mlx" else load_transformers
     model, tokenizer, scorer, backend_meta = (
@@ -324,7 +329,7 @@ def main() -> None:
                           f"elapsed={el/60:.1f}m eta={el/max(1,n_done)*(len(todo)-n_done)/60:.1f}m",
                           flush=True)
         elif args.task == "verbalized":
-            from src.inference.scoring import extract_verbalized
+            from src.inference.scoring import _on_device, extract_verbalized
             # Génération : padding à gauche obligatoire. Avec le padding à droite,
             # le modèle continue la séquence après les jetons de remplissage et la
             # réponse générée ne dépend plus de la question.
@@ -333,6 +338,7 @@ def main() -> None:
             for batch in batches:
                 enc = tokenizer([r["prompt"] for r in batch], return_tensors="pt",
                                 padding=True, truncation=True, max_length=2048)
+                enc = _on_device(enc, model)
                 gen = model.generate(**enc, max_new_tokens=args.max_new_tokens, do_sample=False,
                                      pad_token_id=tokenizer.pad_token_id)
                 for j, r in enumerate(batch):
