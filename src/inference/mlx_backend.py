@@ -31,10 +31,21 @@ def _metal(fn_name: str, fallback):
     return fn if fn is not None else fallback
 
 
-def load(model_id: str):
+def snapshot(model_id: str, revision: str | None = None) -> tuple[str, str]:
+    """Local path and commit hash of the weights: the cache folder is the commit."""
+    import os
+
+    from huggingface_hub import snapshot_download
+
+    path = snapshot_download(model_id, revision=revision, allow_patterns=[
+        "*.json", "*.safetensors", "*.model", "*.txt", "*.jinja"])
+    return path, os.path.basename(path)
+
+
+def load(model_id: str, revision: str | None = None):
     from mlx_lm import load as mlx_load
 
-    model, tokenizer = mlx_load(model_id)
+    model, tokenizer = mlx_load(snapshot(model_id, revision)[0])
     return model, tokenizer
 
 

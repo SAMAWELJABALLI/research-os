@@ -84,8 +84,14 @@ def _read(path: str) -> list[dict]:
     return [json.loads(line) for line in open(path, encoding="utf-8") if line.strip()]
 
 
-def load_main(model: str, langs: list[str] | None = None, task: str = "main") -> dict:
-    """Return aligned per-language arrays for the 4-option main (or pilot) task."""
+def load_main(model: str, langs: list[str] | None = None, task: str = "main",
+              subset: str = "retained") -> dict:
+    """Return aligned per-language arrays for the 4-option main (or pilot) task.
+
+    The main task is restricted to the 171 retained items by default: once the 229
+    excluded items are run for E7 they land in the same file, and must not enter
+    E1-E6. E7 passes subset="all".
+    """
     langs = langs or LANGS
     rows = _read(os.path.join(RAW, f"{task}__{model}.jsonl"))
     by_lang: dict[str, dict[str, dict]] = {l: {} for l in langs}
@@ -93,6 +99,9 @@ def load_main(model: str, langs: list[str] | None = None, task: str = "main") ->
         if r["language"] in by_lang:
             by_lang[r["language"]][r["item_id"]] = r
     common = sorted(set.intersection(*[set(v) for v in by_lang.values()]))
+    if task == "main" and subset != "all":
+        keep = selection_sets()[subset]
+        common = [i for i in common if i in keep]
     links = _links()
     out = {"item_ids": common, "langs": langs, "model": model,
            "link": np.array([links.get(i, i) for i in common], dtype=object)}

@@ -17,6 +17,7 @@ Override the model with PARITY_MODEL=<hf id>.
 """
 from __future__ import annotations
 
+import gc
 import json
 import os
 import sys
@@ -45,34 +46,40 @@ def _items():
     return [it["langs"]["eng_Latn"] | {"gold_index": it["gold_index"]} for it in items]
 
 
-def _pair(precision: str):
+def _score_hf(precision: str) -> tuple[list[str], list[list[float]]]:
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     dtype = {"float32": torch.float32, "bfloat16": torch.bfloat16}[precision]
-    hf_tok = AutoTokenizer.from_pretrained(MODEL)
-    hf_model = AutoModelForCausalLM.from_pretrained(
-        MODEL, dtype=dtype, attn_implementation="sdpa", low_cpu_mem_usage=True)
-    hf_model.eval()
+    tok = AutoTokenizer.from_pretrained(MODEL)
+    model = AutoModelForCausalLM.from_pretrained(
+        MODEL, dtype=dtype, attn_implementation="sdpa", low_cpu_mem_usage=True).eval()
+    prompts = [build_prompt(tok, it["passage"], it["question"], list(it["options"]))
+               for it in _items()]
+    return prompts, [score_options(model, tok, p, 4)["probs"] for p in prompts]
 
-    mx_model, mx_tok = mlx_backend.load(MODEL)
-    mlx_backend.to_dtype(mx_model, mx.float32 if precision == "float32" else mx.bfloat16)
-    return (hf_model, hf_tok), (mx_model, mx_tok)
+
+def _score_mlx(precision: str) -> tuple[list[str], list[list[float]]]:
+    model, tok = mlx_backend.load(MODEL)
+    mlx_backend.to_dtype(model, mx.float32 if precision == "float32" else mx.bfloat16)
+    prompts = [build_prompt(tok, it["passage"], it["question"], list(it["options"]))
+               for it in _items()]
+    return prompts, [r["probs"] for r in mlx_backend.score_batch(model, tok, prompts, 4)]
 
 
 def _compare(precision: str) -> tuple[float, int]:
-    (hf_model, hf_tok), (mx_model, mx_tok) = _pair(precision)
+    # Un moteur à la fois : un 1,5B en fp32 pèse 6 Go, deux copies ne tiennent pas
+    # confortablement dans 16 Go.
+    p_hf, a_all = _score_hf(precision)
+    gc.collect()
+    p_mx, b_all = _score_mlx(precision)
+    gc.collect()
+    assert p_hf == p_mx, "les deux tokenizers ne produisent pas le même prompt"
     worst, mismatches = 0.0, 0
-    for i, item in enumerate(_items()):
-        options = list(item["options"])
-        p_hf = build_prompt(hf_tok, item["passage"], item["question"], options)
-        p_mx = build_prompt(mx_tok, item["passage"], item["question"], options)
-        assert p_hf == p_mx, "les deux tokenizers ne produisent pas le même prompt"
-
-        a = score_options(hf_model, hf_tok, p_hf, len(options))["probs"]
-        b = mlx_backend.score_batch(mx_model, mx_tok, [p_mx], len(options))[0]["probs"]
-        worst = max(worst, max(abs(x - y) for x, y in zip(a, b)))
+    for i, (a, b) in enumerate(zip(a_all, b_all)):
+        gap = max(abs(x - y) for x, y in zip(a, b))
+        worst = max(worst, gap)
         mismatches += int(a.index(max(a)) != b.index(max(b)))
-        print(f"  {precision} item {i}: max|dp|={max(abs(x - y) for x, y in zip(a, b)):.2e}")
+        print(f"  {precision} item {i}: max|dp|={gap:.2e}")
     return worst, mismatches
 
 

@@ -39,8 +39,8 @@ def main() -> None:
         pred = {l: data[l]["pred"] for l in langs}
         corr = {l: data[l]["correct"] for l in langs}
 
-        clcd_p = bootstrap_clcd(prob, n_boot=2000, seed=1, clusters=data["link"])
-        clcd_l = bootstrap_clcd(logit, n_boot=2000, seed=1, clusters=data["link"])
+        clcd_p = bootstrap_clcd(prob, n_boot=5000, seed=1, clusters=data["link"])
+        clcd_l = bootstrap_clcd(logit, n_boot=5000, seed=1, clusters=data["link"])
         pat = answer_agreement_pattern(pred, corr)
 
         # Subsets defined on the joint correctness / answer pattern.
@@ -58,7 +58,7 @@ def main() -> None:
             per = np.array([clcd_item(r) for r in mats])
             rng = np.random.default_rng(2)
             boots = np.array([per[rng.integers(0, len(per), len(per))].mean()
-                              for _ in range(1500)])
+                              for _ in range(5000)])
             return float(per.mean()), float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))
 
         sub = {}
@@ -74,7 +74,7 @@ def main() -> None:
         for l in langs:
             if l == "eng_Latn":
                 continue
-            r = paired_bootstrap_ci(logit[l], logit["eng_Latn"], n_boot=2000, seed=3,
+            r = paired_bootstrap_ci(logit[l], logit["eng_Latn"], n_boot=5000, seed=3,
                                     clusters=data["link"])
             gaps[l] = {"gap": r["estimate"], "ci_low": r["ci_low"],
                        "ci_high": r["ci_high"], "p": r["p_two_sided"]}

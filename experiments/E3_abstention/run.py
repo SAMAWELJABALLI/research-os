@@ -24,12 +24,14 @@ from src.selective_prediction.core import (aurc, curves, evaluate_policy,  # noq
                                             random_abstention_baseline, shared_threshold)
 
 TABLES = os.path.join(ROOT, "results", "tables")
-COVERAGES = [0.5, 0.7, 0.9]
+# 0,80 est la couverture principale (§7.1) ; les autres sont descriptives.
+# Le test de H3 est dans experiments/hypothesis_tests.py.
+COVERAGES = [0.5, 0.7, 0.8, 0.9]
 TARGET = 0.7
 
 
 def boot_risk_gap(scores: dict, correct: dict, mask: dict, coverage: float,
-                  n_boot: int = 2000, seed: int = 0) -> dict:
+                  n_boot: int = 5000, seed: int = 0) -> dict:
     langs = sorted(scores)
     n = len(next(iter(mask.values())))
     base = {l: risk_at_coverage(scores[l][mask[l]], correct[l][mask[l]], coverage) for l in langs}
@@ -63,14 +65,17 @@ def main() -> None:
         msp = {l: data[l]["probs"].max(axis=1) for l in langs}
         correct = {l: data[l]["correct"] for l in langs}
 
-        a = aurc(scores, correct, mask)
-        a_msp = aurc(msp, correct, mask)
-        cvg = curves(scores, correct, mask)
+        # Couverture appariée, AURC et courbes n'ajustent rien : 171 items (§6.1).
+        # Seules les politiques à seuil utilisent la partition dev/test.
+        full = {l: np.ones(data["n_items"], dtype=bool) for l in langs}
+        a = aurc(scores, correct, full)
+        a_msp = aurc(msp, correct, full)
+        cvg = curves(scores, correct, full)
         curve_out[model] = {l: {"coverage": cvg[l][0].tolist(), "risk": cvg[l][1].tolist()}
                             for l in langs}
 
         for cov in COVERAGES:
-            g = boot_risk_gap(scores, correct, mask, cov, seed=11)
+            g = boot_risk_gap(scores, correct, full, cov, seed=11)
             for l in langs:
                 rows.append({
                     "model": model, "language": l, "language_name": LANG_NAME[l],

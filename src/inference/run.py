@@ -74,7 +74,8 @@ def resolve_device(choice: str) -> str:
 
 
 def load_transformers(model_id: str, threads: int, head_fp32: bool = False,
-                      dtype: str = "bfloat16", device: str = "cpu"):
+                      dtype: str = "bfloat16", device: str = "cpu",
+                      revision: str | None = None):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -82,12 +83,12 @@ def load_transformers(model_id: str, threads: int, head_fp32: bool = False,
     from src.inference.scoring import head_fp32_weight
 
     torch.set_num_threads(threads)
-    tokenizer = AutoTokenizer.from_pretrained(model_id)
+    tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
     torch_dtype = {"float32": torch.float32, "bfloat16": torch.bfloat16}[dtype]
     model = AutoModelForCausalLM.from_pretrained(
-        model_id, dtype=torch_dtype, attn_implementation="sdpa", low_cpu_mem_usage=True)
+        model_id, revision=revision, dtype=torch_dtype, attn_implementation="sdpa", low_cpu_mem_usage=True)
     if device == "cuda" and dtype == "float32":
         # TF32 est le piège du GPU : mêmes tenseurs, 10 bits de mantisse, et rien
         # ne le signale. Ce serait réintroduire la perte de précision que §6.5 exclut.
@@ -104,15 +105,18 @@ def load_transformers(model_id: str, threads: int, head_fp32: bool = False,
         model, tokenizer, prompts, n_opts, head=head)
     return model, tokenizer, scorer, {"torch": torch.__version__, "attn": "sdpa",
                                       "param_dtype": str(next(model.parameters()).dtype),
-                                      "device": device}
+                                      "device": device,
+                                      "revision": getattr(model.config, "_commit_hash", None)}
 
 
-def load_mlx(model_id: str, head_fp32: bool = False, dtype: str = "bfloat16"):
+def load_mlx(model_id: str, head_fp32: bool = False, dtype: str = "bfloat16",
+             revision: str | None = None):
     import mlx.core as mx
 
     from src.inference import mlx_backend
 
-    model, tokenizer = mlx_backend.load(model_id)
+    commit = mlx_backend.snapshot(model_id, revision)[1]
+    model, tokenizer = mlx_backend.load(model_id, commit)
     mlx_backend.to_dtype(model, {"float32": mx.float32, "bfloat16": mx.bfloat16}[dtype])
     head = mlx_backend.head_fp32_weight(model) if head_fp32 else None
     mlx_backend.reset_peak()
@@ -124,7 +128,8 @@ def load_mlx(model_id: str, head_fp32: bool = False, dtype: str = "bfloat16"):
         mlx_version = md.version("mlx")
     except md.PackageNotFoundError:
         mlx_version = "unknown"
-    return model, tokenizer, scorer, {"mlx": mlx_version, "quantized": False}
+    return model, tokenizer, scorer, {"mlx": mlx_version, "quantized": False,
+                                      "revision": commit}
 
 
 def subset_ids(name: str) -> set[str]:
@@ -186,6 +191,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model_id", required=True)
     ap.add_argument("--model_short", required=True)
+    ap.add_argument("--revision", default=None,
+                    help="commit Hugging Face ; le commit chargé est écrit dans chaque ligne")
     ap.add_argument("--task", default="main",
                     choices=["main", "evidence", "textscore", "verbalized", "pilot"])
     ap.add_argument("--n_items", type=int, default=250)
@@ -246,9 +253,9 @@ def main() -> None:
     head_fp32 = args.head == "float32"
     loader = load_mlx if args.backend == "mlx" else load_transformers
     model, tokenizer, scorer, backend_meta = (
-        loader(args.model_id, head_fp32, args.dtype) if args.backend == "mlx"
+        loader(args.model_id, head_fp32, args.dtype, args.revision) if args.backend == "mlx"
         else loader(args.model_id, args.threads, head_fp32, args.dtype,
-                    resolve_device(args.device)))
+                    resolve_device(args.device), args.revision))
     todo = prepare(args.task, todo, tokenizer)
 
     meta = {
@@ -301,6 +308,7 @@ def main() -> None:
                         "item_id": r["item_id"], "language": r["language"],
                         "condition": r["condition"], "model": args.model_short,
                         "n_options": n_opts, "gold_index": r["gold_index"],
+                        "revision": backend_meta.get("revision"),
                         "prompt_sha256": hashlib.sha256(r["prompt"].encode()).hexdigest()[:16],
                         **sc,
                     }

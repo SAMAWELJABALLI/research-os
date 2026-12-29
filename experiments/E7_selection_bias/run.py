@@ -44,7 +44,7 @@ def main() -> None:
 
     rows = []
     for model in available_models("main"):
-        data = load_main(model, langs=LANGS)
+        data = load_main(model, langs=LANGS, subset="all")
         ids = data["item_ids"]
         mask_r = np.array([i in sets["retained"] for i in ids])
         mask_e = np.array([i in sets["excluded"] for i in ids])

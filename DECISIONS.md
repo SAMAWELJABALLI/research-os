@@ -211,3 +211,16 @@ précédente, qui n'est pas réécrite.
 
 Aucune hypothèse, aucun seuil et aucune donnée ne changent. Aucun run n'a été lancé.
 Consigné aussi au §12 du protocole, dont l'empreinte est refaite.
+
+## 2026-12-29 — Règle de H2 et troisième modèle
+
+**Décisions du porteur de projet :**
+
+1. **H2 change de test.** L'ancienne règle demandait si une moyenne d'écarts absolus
+   dépasse zéro, ce qui est presque toujours vrai. La nouvelle compare les 10 paires de
+   langues avec un écart signé et la correction de Holm, sur les questions réussies
+   partout. Le changement est postérieur à certains runs ; l'article doit le dire.
+2. **EuroLLM-1.7B-Instruct devient le troisième modèle**, pour respecter D6 et
+   l'exigence d'un modèle non-Qwen (§4), sous réserve des contrôles préalables.
+
+Texte exact et précisions d'exécution : §12 du protocole, entrées du 2026-12-29.
