@@ -193,3 +193,21 @@ rééchantillonnages passent `link`, et `test_one_item_per_passage` échoue si u
 ## Déviations par rapport au pré-enregistrement
 
 Aucune : le pré-enregistrement n'est pas encore gelé.
+
+## 2026-12-29 — Runs du palier A conservés, ordre des étapes déclaré
+
+**Décision du porteur de projet : fusionner `runs/tier-a` dans la branche de travail et
+consigner la déviation.** Cette entrée remplace la mention « Aucune » de la section
+précédente, qui n'est pas réécrite.
+
+1. **Les runs principaux ont précédé le pilote.** La tâche `main` (0,5B et 1,5B,
+   171 items × 5 langues, fp32) a tourné le 2026-12-13 (`9a5cae4` à `bcec0b8`). Le pilote
+   de scoring sur 23 items (§6.2) devait venir avant ; il n'est toujours pas exécuté à
+   cette date. Les runs sont conservés et l'article déclarera cet ordre.
+2. **Datation du §12.4.** Le protocole le dit « écrit avant la première exécution de
+   E4 ». Il a été commité le 2026-12-14 à 12:43:01 UTC (`c66f04b`), après la fin de
+   l'inférence `evidence` (`a7cbcfd`, 12:38:20 UTC) et avec les tables de E4. Son
+   antériorité n'est donc pas revendiquée.
+
+Aucune hypothèse, aucun seuil et aucune donnée ne changent. Aucun run n'a été lancé.
+Consigné aussi au §12 du protocole, dont l'empreinte est refaite.
