@@ -1,0 +1,7 @@
+[qwen25-1.5b/main] total=171 done=684 todo=171
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<01:40,  3.37it/s]Loading weights:  33%|███▎      | 113/338 [00:00<00:00, 365.19it/s]Loading weights:  53%|█████▎    | 179/338 [00:00<00:00, 388.46it/s]Loading weights:  69%|██████▉   | 234/338 [00:00<00:00, 370.09it/s]Loading weights:  83%|████████▎ | 281/338 [00:00<00:00, 358.62it/s]Loading weights:  96%|█████████▌| 323/338 [00:00<00:00, 352.70it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 341.45it/s]
+  batch 10/43 rows=40 elapsed=6.5m eta=21.1m
+  batch 20/43 rows=80 elapsed=14.5m eta=16.5m
+  batch 30/43 rows=120 elapsed=23.8m eta=10.1m
+  batch 40/43 rows=160 elapsed=34.5m eta=2.4m
+[qwen25-1.5b/main] finished 171 rows in 38.8m (13.613s/item, 10.07GB peak) -> /workspace/project/results/raw/main__qwen25-1.5b.jsonl

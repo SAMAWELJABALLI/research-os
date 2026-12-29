@@ -1,0 +1,11 @@
+model,language,language_name,n,letter_found,confidence_found,format_ok,failure_rate,ambiguous,patterns
+qwen25-0.5b,eng_Latn,English,22,22,22,22,0.0,0,{"letter_line": 22}
+qwen25-0.5b,fra_Latn,French,22,22,22,22,0.0,0,{"letter_line": 22}
+qwen25-0.5b,arb_Arab,Arabic,22,22,22,22,0.0,0,{"letter_line": 22}
+qwen25-0.5b,spa_Latn,Spanish,22,22,22,22,0.0,0,{"letter_line": 22}
+qwen25-0.5b,hin_Deva,Hindi,22,22,22,22,0.0,0,{"letter_line": 22}
+qwen25-1.5b,eng_Latn,English,22,22,22,22,0.0,0,{"letter_line": 22}
+qwen25-1.5b,fra_Latn,French,22,22,22,22,0.0,0,{"letter_line": 22}
+qwen25-1.5b,arb_Arab,Arabic,22,22,22,22,0.0,0,{"letter_line": 22}
+qwen25-1.5b,spa_Latn,Spanish,22,22,22,22,0.0,0,{"letter_line": 22}
+qwen25-1.5b,hin_Deva,Hindi,22,22,22,22,0.0,0,{"letter_line": 22}

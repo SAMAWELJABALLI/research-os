@@ -1,0 +1,8 @@
+[qwen25-1.5b/main] total=171 done=0 todo=171
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<01:59,  2.83it/s]Loading weights:  36%|███▋      | 123/338 [00:00<00:00, 334.58it/s]Loading weights:  54%|█████▍    | 184/338 [00:00<00:00, 335.16it/s]Loading weights:  69%|██████▉   | 233/338 [00:00<00:00, 290.08it/s]Loading weights:  80%|████████  | 272/338 [00:01<00:00, 137.99it/s]Loading weights:  88%|████████▊ | 299/338 [00:02<00:00, 73.15it/s] Loading weights:  94%|█████████▍| 318/338 [00:03<00:00, 47.05it/s]Loading weights:  98%|█████████▊| 331/338 [00:04<00:00, 42.97it/s]Loading weights: 100%|██████████| 338/338 [00:04<00:00, 81.96it/s]
+  batch 10/43 rows=40 elapsed=2.0m eta=6.7m
+  batch 20/43 rows=80 elapsed=4.4m eta=5.0m
+  batch 30/43 rows=120 elapsed=7.1m eta=3.0m
+  batch 40/43 rows=160 elapsed=10.0m eta=0.7m
+[qwen25-1.5b/main] finished 171 rows in 11.1m (3.891s/item, 9.83GB peak) -> /workspace/project/results/raw/main__qwen25-1.5b.jsonl

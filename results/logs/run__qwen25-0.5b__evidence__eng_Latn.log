@@ -1,0 +1,9 @@
+[qwen25-0.5b/evidence] total=513 done=0 todo=513
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:03<16:54,  3.51s/it]Loading weights:  59%|█████▉    | 171/290 [00:03<00:01, 65.04it/s]Loading weights:  80%|███████▉  | 231/290 [00:04<00:00, 67.45it/s]Loading weights:  92%|█████████▏| 267/290 [00:04<00:00, 68.68it/s]Loading weights: 100%|██████████| 290/290 [00:05<00:00, 55.63it/s]
+  batch 10/65 rows=80 elapsed=1.3m eta=7.1m
+  batch 20/65 rows=160 elapsed=2.8m eta=6.2m
+  batch 30/65 rows=240 elapsed=4.5m eta=5.1m
+  batch 40/65 rows=320 elapsed=6.3m eta=3.8m
+  batch 50/65 rows=400 elapsed=8.2m eta=2.3m
+  batch 60/65 rows=480 elapsed=10.4m eta=0.7m
+[qwen25-0.5b/evidence] finished 513 rows in 11.4m (1.339s/item, 4.74GB peak) -> /workspace/project/results/raw/evidence__qwen25-0.5b.jsonl

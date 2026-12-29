@@ -11,6 +11,8 @@ form a valid distribution over the *semantic* answer choices; the paper reports
 """
 from __future__ import annotations
 
+import re
+
 import torch
 
 from .letters import letter_token_ids  # noqa: F401  (réexporté pour les appelants)
@@ -108,18 +110,46 @@ def score_option_texts(model, tokenizer, prompt: str, options: list[str]) -> dic
             "continuation_lengths": lengths}
 
 
-def extract_verbalized(text: str) -> dict:
-    """Parse 'X' and 'Confidence: N%' from a free-form response."""
-    import re
+# Motifs explicites, dans l'ordre de priorité. Pas de recherche libre d'une lettre
+# isolée dans la réponse : « the answer is B » contient un A, un B et un E.
+_ANSWER_PATTERNS = [
+    ("answer_label", re.compile(r"(?im)^\s*answer\s*[:\-]\s*\(?([A-E])\)?(?![A-Za-z])")),
+    ("letter_line", re.compile(r"(?m)^\s*\(?([A-E])\)?\s*[.):]?\s*$")),
+    ("letter_paren", re.compile(r"(?m)^\s*\(?([A-E])\)\s*[.):]?")),
+    ("answer_is", re.compile(
+        r"(?i)\b(?:the\s+)?(?:correct\s+)?answer\s+is\s*:?\s*\(?([A-E])\)?(?![A-Za-z])")),
+    ("option_is", re.compile(r"(?i)\b(?:option|choice)\s*\(?([A-E])\)?(?![A-Za-z])")),
+]
+_CONFIDENCE_PATTERNS = [
+    re.compile(r"(?i)confidence\s*[:\-]?\s*(\d{1,3})\s*%"),
+    re.compile(r"(\d{1,3})\s*%"),
+]
 
+
+def extract_verbalized(text: str) -> dict:
+    """Lit une réponse libre avec des motifs explicites.
+
+    Renvoie la lettre du premier motif qui s'applique (ordre de priorité ci-dessus),
+    le pourcentage, le nom du motif retenu, et un drapeau d'ambiguïté quand deux
+    motifs donnent des lettres différentes. Aucune lettre n'est devinée : sans motif,
+    ``letter`` vaut None et l'item compte comme un échec de format.
+    """
     letter = None
-    m = re.search(r"\b([A-E])\b", text.strip()[:80])
-    if m:
-        letter = m.group(1)
+    pattern = None
+    seen = set()
+    for name, rx in _ANSWER_PATTERNS:
+        m = rx.search(text)
+        if m:
+            seen.add(m.group(1))
+            if letter is None:
+                letter, pattern = m.group(1), name
+
     conf = None
-    m = re.search(r"(\d{1,3})\s*%", text)
-    if m:
-        conf = int(m.group(1))
-    if conf is not None:
-        conf = max(0, min(100, conf))
-    return {"letter": letter, "confidence_pct": conf}
+    for rx in _CONFIDENCE_PATTERNS:
+        m = rx.search(text)
+        if m:
+            conf = max(0, min(100, int(m.group(1))))
+            break
+
+    return {"letter": letter, "confidence_pct": conf, "pattern": pattern,
+            "ambiguous": len(seen) > 1, "letters_seen": sorted(seen)}

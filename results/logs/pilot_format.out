@@ -1,0 +1,6 @@
+nohup: ignoring input
+=== qwen25-0.5b / pilote / verbalized ===
+[qwen25-0.5b pilote] code=0 en 424s
+=== qwen25-1.5b / pilote / verbalized ===
+[qwen25-1.5b pilote] code=0 en 1322s
+test de format terminé

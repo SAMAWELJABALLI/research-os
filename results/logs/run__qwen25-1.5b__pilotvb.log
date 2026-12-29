@@ -1,0 +1,17 @@
+[qwen25-1.5b-pilotvb/verbalized] total=110 done=0 todo=110
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<05:18,  1.06it/s]Loading weights:  75%|███████▌  | 255/338 [00:01<00:00, 329.52it/s]Loading weights: 100%|██████████| 338/338 [00:01<00:00, 261.01it/s]
+  rows=8/110
+  rows=16/110
+  rows=24/110
+  rows=32/110
+  rows=40/110
+  rows=48/110
+  rows=56/110
+  rows=64/110
+  rows=72/110
+  rows=80/110
+  rows=88/110
+  rows=96/110
+  rows=104/110
+  rows=110/110
+[qwen25-1.5b-pilotvb/verbalized] finished 110 rows in 21.9m (11.938s/item, 9.91GB peak) -> /workspace/project/results/raw/verbalized__qwen25-1.5b-pilotvb.jsonl

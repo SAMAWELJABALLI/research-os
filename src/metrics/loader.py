@@ -40,6 +40,18 @@ def selection_sets() -> dict[str, set[str]]:
     return out
 
 
+def secondary_subset() -> set[str]:
+    """Sous-ensemble secondaire de 50 items, tiré une fois (graine 20261213).
+
+    Produit par data/make_secondary_subset.py et figé au §12 du pré-enregistrement.
+    Vide si le fichier manque : un run qui en dépend échoue alors franchement.
+    """
+    path = os.path.join(ROOT, "data", "metadata", "secondary_subset.json")
+    if not os.path.exists(path):
+        return set()
+    return set(json.load(open(path, encoding="utf-8"))["item_ids"])
+
+
 def _links() -> dict[str, str]:
     """item_id -> passage link, read from the benchmark.
 
@@ -100,8 +112,14 @@ def load_main(model: str, langs: list[str] | None = None, task: str = "main") ->
     return out
 
 
-def load_evidence(model: str, langs: list[str] | None = None) -> dict:
-    """Return per-language arrays for conditions A and B of the 5-option task."""
+def load_evidence(model: str, langs: list[str] | None = None,
+                  conditions: tuple[str, ...] = ("A", "B", "C")) -> dict:
+    """Return per-language arrays for the 5-option task, one entry per condition.
+
+    A = intact evidence, B = evidence sentences deleted, C = neutral substitution
+    (length control). Only the conditions present in the file are returned, so an
+    older run with A and B alone still loads.
+    """
     langs = langs or LANGS
     rows = _read(os.path.join(RAW, f"evidence__{model}.jsonl"))
     idx: dict[tuple, dict] = {}
@@ -111,8 +129,11 @@ def load_evidence(model: str, langs: list[str] | None = None) -> dict:
     common = sorted({k[0] for k in idx})
     links = _links()
     out = {"item_ids": common, "langs": langs, "model": model}
+    present = {k[2] for k in idx}
     for l in langs:
-        for cond in ("A", "B"):
+        for cond in conditions:
+            if cond not in present:
+                continue
             keys = [(i, l, cond) for i in common if (i, l, cond) in idx]
             ids = [k[0] for k in keys]
             recs = [idx[k] for k in keys]
