@@ -49,6 +49,7 @@ ALLOWED_DTYPES = ("float32", "bfloat16")
 # silencieux produirait des chiffres plausibles et faux.
 MASS_ABORT = 0.5
 MASS_WARN = 0.9
+MAX_TOKENS = 2048
 
 
 def check_scores(scores: list[dict]) -> list[dict]:
@@ -223,7 +224,12 @@ def main() -> None:
     ap.add_argument("--device", default="auto", choices=["auto", "cpu", "mps", "cuda"],
                     help="auto : cuda, puis mps, puis cpu. En fp32 sur cuda, TF32 est "
                          "désactivé et vérifié")
+    ap.add_argument("--max_seconds", type=float, default=None,
+                    help="arrêt propre au-delà (§9 : le double de l'estimation du pilote)")
     args = ap.parse_args()
+    # Le run des écartés (E7) complète main__<modèle>.jsonl : il garde ses propres
+    # journaux pour ne pas effacer ceux du run principal.
+    log_name = f"{args.task}__{args.model_short}" + ("__excluded" if args.subset == "excluded" else "")
 
     if args.backend == "mlx" and args.task in ("verbalized", "textscore"):
         ap.error("les tâches verbalized et textscore ne sont implémentées que pour transformers")
@@ -263,6 +269,11 @@ def main() -> None:
         else loader(args.model_id, args.threads, head_fp32, args.dtype,
                     resolve_device(args.device), args.revision))
     todo = prepare(args.task, todo, tokenizer)
+    # Au-delà de MAX_TOKENS, un moteur couperait le début du prompt et l'autre la fin.
+    longest = max(len(tokenizer.encode(r["prompt"])) for r in todo)
+    print(f"  prompt le plus long : {longest} jetons (limite {MAX_TOKENS})", flush=True)
+    if longest > MAX_TOKENS:
+        sys.exit("[ARRÊT] un prompt serait tronqué : aucune ligne écrite")
 
     meta = {
         "model_id": args.model_id, "model_short": args.model_short, "task": args.task,
@@ -281,7 +292,7 @@ def main() -> None:
         meta["letter_token_ids"] = letter_token_ids(
             tokenizer, max(r["_n_opts"] for r in todo), [todo[0]["prompt"]])
     with open(os.path.join(ROOT, "results", "logs",
-                           f"meta__{args.task}__{args.model_short}.json"), "w") as f:
+                           f"meta__{log_name}.json"), "w") as f:
         json.dump(meta, f, indent=2)
 
     t_start = time.time()
@@ -290,6 +301,11 @@ def main() -> None:
         if args.task in ("main", "evidence", "pilot"):
             batches = make_batches(todo, tokenizer, args.batch_size)
             for bi, batch in enumerate(batches):
+                if args.max_seconds and time.time() - t_start > args.max_seconds:
+                    f.flush()
+                    print(f"[ARRÊT] plus de {args.max_seconds:.0f} s : {n_done} lignes écrites "
+                          f"et conservées (§9)", flush=True)
+                    sys.exit(3)
                 prompts = [r["prompt"] for r in batch]
                 scores = scorer(prompts, batch[0]["_n_opts"])
                 problems = check_scores(scores)
@@ -404,7 +420,7 @@ def main() -> None:
                                    if peak_gb is not None else None),
               "batch_size": args.batch_size, "threads": args.threads}
     with open(os.path.join(ROOT, "results", "logs",
-                           f"timing__{args.task}__{args.model_short}.json"), "w") as f:
+                           f"timing__{log_name}.json"), "w") as f:
         json.dump(timing, f, indent=2)
     print(f"[{args.model_short}/{args.task}] finished {n_done} rows in "
           f"{elapsed/60:.1f}m ({timing['seconds_per_item']}s/item, "

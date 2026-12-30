@@ -240,3 +240,32 @@ vocabulaire public de Qwen : les runs existants ne sont pas touchés.
 
 La parité obtenue pour EuroLLM avec les anciens jetons (4,38e-06) ne compte pas et doit être
 refaite. Le test de parité contrôle maintenant aussi la masse des options.
+
+## 2026-12-30 — Résultat du pilote (§6.2)
+
+23 items hors benchmark, 5 langues, fp32, MLX, commit des fichiers `6b39c90`. Vérifié sur les
+fichiers bruts : 115 lignes uniques par modèle, aucune du benchmark, probabilités, prédictions
+et justesse recalculées sans écart.
+
+| Modèle | parité max | mémoire (Go) | s/item | masse min | π̂ [IC95] | justes sur 115 |
+|---|---|---|---|---|---|---|
+| Qwen2.5-0.5B | 1,15e-05 | 3,32 | 0,186 | 0,992 | 0,287 [0,174 ; 0,400] | 47 (41 %) |
+| Qwen2.5-1.5B | 8,12e-07 | 7,33 | 0,551 | 0,998 | 0,357 [0,252 ; 0,452] | 75 (65 %) |
+| EuroLLM-1.7B | 5,48e-06 | 7,20 | 0,622 | 0,798 | 0,287 [0,200 ; 0,374] | 22 (19 %) |
+
+**Qwen : pilote valide.** π̂ est dans la plage, le tableau du §6.1 n'a pas à être étendu.
+
+**EuroLLM : contrôles techniques passés, mais effet plancher.** Le hasard est à 25 %. Le modèle
+répond B ou D dans 96 cas sur 115, jamais A, et ses logits de lettres varient peu d'un item à
+l'autre (écart-type 0,15 à 0,20, contre 0,8 à 3,7 pour Qwen). Son π̂ reflète la répartition des
+bonnes réponses, pas une différence entre langues. Quatre lignes en hindi ont une masse sous 0,9.
+Deux articles donnent aussi une précision proche du hasard sur Belebele : 0,216 pour la version
+Instruct (arXiv 2512.13298, table 3) et 23 à 29 % selon la langue (arXiv 2512.21580, version base
+ou Instruct non précisée).
+
+Le protocole ne fixait aucun seuil de précision pour admettre un modèle. Le sort d'EuroLLM est
+donc une décision du porteur de projet, **en attente**, prise après lecture du pilote et avant
+tout run de ce modèle sur les 171 items : l'article devra le dire et rapporter ce pilote.
+
+`src/inference/run.py` refuse désormais tout prompt de plus de 2 048 jetons, les deux moteurs ne
+le tronquant pas du même côté, et accepte une durée maximale (§9).
