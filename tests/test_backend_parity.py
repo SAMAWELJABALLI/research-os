@@ -32,6 +32,7 @@ sys.path.insert(0, ROOT)
 
 from src.inference import mlx_backend  # noqa: E402
 from src.inference.prompts import build_prompt  # noqa: E402
+from src.inference.run import MASS_ABORT  # noqa: E402
 from src.inference.scoring import score_options  # noqa: E402
 
 MODEL = os.environ.get("PARITY_MODEL", "Qwen/Qwen2.5-0.5B-Instruct")
@@ -46,7 +47,7 @@ def _items():
     return [it["langs"]["eng_Latn"] | {"gold_index": it["gold_index"]} for it in items]
 
 
-def _score_hf(precision: str) -> tuple[list[str], list[list[float]]]:
+def _score_hf(precision: str) -> tuple[list[str], list[dict]]:
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     dtype = {"float32": torch.float32, "bfloat16": torch.bfloat16}[precision]
@@ -55,15 +56,15 @@ def _score_hf(precision: str) -> tuple[list[str], list[list[float]]]:
         MODEL, dtype=dtype, attn_implementation="sdpa", low_cpu_mem_usage=True).eval()
     prompts = [build_prompt(tok, it["passage"], it["question"], list(it["options"]))
                for it in _items()]
-    return prompts, [score_options(model, tok, p, 4)["probs"] for p in prompts]
+    return prompts, [score_options(model, tok, p, 4) for p in prompts]
 
 
-def _score_mlx(precision: str) -> tuple[list[str], list[list[float]]]:
+def _score_mlx(precision: str) -> tuple[list[str], list[dict]]:
     model, tok = mlx_backend.load(MODEL)
     mlx_backend.to_dtype(model, mx.float32 if precision == "float32" else mx.bfloat16)
     prompts = [build_prompt(tok, it["passage"], it["question"], list(it["options"]))
                for it in _items()]
-    return prompts, [r["probs"] for r in mlx_backend.score_batch(model, tok, prompts, 4)]
+    return prompts, mlx_backend.score_batch(model, tok, prompts, 4)
 
 
 def _compare(precision: str) -> tuple[float, int]:
@@ -74,12 +75,16 @@ def _compare(precision: str) -> tuple[float, int]:
     p_mx, b_all = _score_mlx(precision)
     gc.collect()
     assert p_hf == p_mx, "les deux tokenizers ne produisent pas le même prompt"
-    worst, mismatches = 0.0, 0
-    for i, (a, b) in enumerate(zip(a_all, b_all)):
+    worst, mismatches, masses = 0.0, 0, []
+    for i, (ra, rb) in enumerate(zip(a_all, b_all)):
+        a, b = ra["probs"], rb["probs"]
+        # Deux moteurs peuvent s'accorder sur les mauvais jetons : la masse le révèle.
+        masses.append(min(ra["letter_mass"], rb["letter_mass"]))
         gap = max(abs(x - y) for x, y in zip(a, b))
         worst = max(worst, gap)
         mismatches += int(a.index(max(a)) != b.index(max(b)))
-        print(f"  {precision} item {i}: max|dp|={gap:.2e}")
+        print(f"  {precision} item {i}: max|dp|={gap:.2e} masse={masses[-1]:.3f}")
+    assert min(masses) >= MASS_ABORT, f"masse des options effondrée : {min(masses):.3f}"
     return worst, mismatches
 
 

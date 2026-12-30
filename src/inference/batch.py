@@ -34,7 +34,7 @@ def score_batch(model, tokenizer, prompts: list[str], n_options: int,
                 logits = logits + bias
     finally:
         tokenizer.padding_side = old_side
-    ids = letter_token_ids(tokenizer, n_options)
+    ids = letter_token_ids(tokenizer, n_options, prompts)
     letter_logits = logits[:, ids]
     probs = torch.softmax(letter_logits, dim=-1)
     total = torch.logsumexp(logits, dim=-1, keepdim=True)

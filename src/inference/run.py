@@ -26,6 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 
 from src.inference.batching import make_batches  # noqa: E402
+from src.inference.letters import letter_token_ids  # noqa: E402
 from src.metrics.loader import secondary_subset, selection_sets  # noqa: E402
 from src.inference.prompts import (ABSTAIN_OPTION, build_prompt,  # noqa: E402
                                    build_verbalized_messages)
@@ -276,6 +277,9 @@ def main() -> None:
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "max_length": 2048,
     }
+    if args.task in ("main", "evidence", "pilot"):
+        meta["letter_token_ids"] = letter_token_ids(
+            tokenizer, max(r["_n_opts"] for r in todo), [todo[0]["prompt"]])
     with open(os.path.join(ROOT, "results", "logs",
                            f"meta__{args.task}__{args.model_short}.json"), "w") as f:
         json.dump(meta, f, indent=2)

@@ -44,7 +44,8 @@ def main() -> None:
     ids = tok.encode(prompt)
     print("modèle      :", sys.argv[1])
     print("commit      :", commit)
-    print("lettres A-E :", letter_token_ids(tok, 5))
+    letters = letter_token_ids(tok, 5, [prompt])
+    print("lettres A-E :", letters, tok.convert_ids_to_tokens(letters))
     print("début       :", repr(tok.decode(ids[:4])))
     print("fin         :", repr(prompt[-40:]))
     double = tok.bos_token_id is not None and ids[:2] == [tok.bos_token_id] * 2

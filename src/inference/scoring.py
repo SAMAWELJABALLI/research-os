@@ -69,7 +69,7 @@ def _last_logits(model, enc, head=None):
 
 @torch.inference_mode()
 def score_options(model, tokenizer, prompt: str, n_options: int, head=None) -> dict:
-    ids = letter_token_ids(tokenizer, n_options)
+    ids = letter_token_ids(tokenizer, n_options, [prompt])
     enc = _on_device(tokenizer(prompt, return_tensors="pt", truncation=True,
                                max_length=2048), model)
     logits = _last_logits(model, enc, head)

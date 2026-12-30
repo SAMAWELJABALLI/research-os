@@ -126,7 +126,7 @@ def _last_logits(model, toks, head):
 def score_batch(model, tokenizer, prompts: list[str], n_options: int,
                 head=None) -> list[dict]:
     """Same contract as src.inference.batch.score_batch, one prompt at a time."""
-    ids = letter_token_ids(tokenizer, n_options)
+    ids = letter_token_ids(tokenizer, n_options, prompts)
     letter_idx = mx.array(ids)
     rows = []
     for prompt in prompts:

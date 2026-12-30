@@ -224,3 +224,19 @@ Consigné aussi au §12 du protocole, dont l'empreinte est refaite.
    l'exigence d'un modèle non-Qwen (§4), sous réserve des contrôles préalables.
 
 Texte exact et précisions d'exécution : §12 du protocole, entrées du 2026-12-29.
+
+## 2026-12-30 — EuroLLM : jetons de réponse lus après le prompt
+
+**Correction de code, sans changement du protocole.** Le premier pilote d'EuroLLM s'est
+arrêté au garde-fou « masse des options effondrée », sans écrire de ligne. Le code encodait
+chaque lettre isolément. Le tokenizer d'EuroLLM donne alors 581, 605, 597, 607, 619, alors
+que le modèle répond avec 119758, 119776, 119771, 119774, 119775 (diagnostic sur un item du
+pilote : 99,9 % de la probabilité sur ces cinq jetons).
+
+`src/inference/letters.py` lit désormais le jeton qui suit réellement le prompt et refuse
+tout cas ambigu. Le seuil du garde-fou (0,5) ne change pas. Pour Qwen, les identifiants
+restent 32 à 36, vérifiés sur les 2 440 prompts du benchmark source et du pilote avec le
+vocabulaire public de Qwen : les runs existants ne sont pas touchés.
+
+La parité obtenue pour EuroLLM avec les anciens jetons (4,38e-06) ne compte pas et doit être
+refaite. Le test de parité contrôle maintenant aussi la masse des options.
