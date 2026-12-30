@@ -1,0 +1,37 @@
+{
+  "model_id": "utter-project/EuroLLM-1.7B-Instruct",
+  "model_short": "eurollm-1.7b",
+  "task": "pilot",
+  "backend": "mlx",
+  "dtype": "float32",
+  "head": "model",
+  "mlx": "0.32.5",
+  "quantized": false,
+  "revision": "c80a5819502087c7804719bdd49ea3532e43c551",
+  "python": "3.12.15",
+  "cpu_count": 8,
+  "threads": 4,
+  "batch_size": 8,
+  "n_items_arg": 250,
+  "languages": [
+    "eng_Latn",
+    "fra_Latn",
+    "arb_Arab",
+    "spa_Latn",
+    "hin_Deva"
+  ],
+  "conditions": [
+    "A"
+  ],
+  "subset": "all",
+  "source": "bench",
+  "excluded": [],
+  "timestamp": "2026-12-30T20:16:25",
+  "max_length": 2048,
+  "letter_token_ids": [
+    119758,
+    119776,
+    119771,
+    119774
+  ]
+}

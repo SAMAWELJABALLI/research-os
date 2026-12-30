@@ -1,0 +1,15 @@
+{
+  "model_short": "eurollm-1.7b",
+  "task": "pilot",
+  "n_rows": 115,
+  "backend": "mlx",
+  "dtype": "float32",
+  "seconds": 71.5,
+  "seconds_per_item": 0.622,
+  "peak_memory_gb": 7.2,
+  "peak_memory_source": "mlx.get_peak_memory",
+  "memory_budget_gb": 12.0,
+  "memory_margin_gb": 4.8,
+  "batch_size": 8,
+  "threads": 4
+}

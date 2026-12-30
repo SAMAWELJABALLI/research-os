@@ -1,0 +1,4 @@
+model,n_items,pi,ci_low,ci_high,inside_range,seconds_per_item
+eurollm-1.7b,23,0.287,0.2,0.3739,True,0.622
+qwen25-0.5b,23,0.287,0.1739,0.4,True,0.186
+qwen25-1.5b,23,0.3565,0.2522,0.4522,True,0.551

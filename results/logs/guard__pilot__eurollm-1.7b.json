@@ -1,0 +1,41 @@
+{
+  "backend": "mlx",
+  "dtype": "float32",
+  "head": "model",
+  "task": "pilot",
+  "rows_written": 0,
+  "problems": [
+    {
+      "why": "masse des options effondr\u00e9e",
+      "letter_mass": 2.533888618927449e-06
+    },
+    {
+      "why": "masse des options effondr\u00e9e",
+      "letter_mass": 4.055750650877599e-06
+    },
+    {
+      "why": "masse des options effondr\u00e9e",
+      "letter_mass": 3.201577555955737e-06
+    },
+    {
+      "why": "masse des options effondr\u00e9e",
+      "letter_mass": 3.5404959817242343e-06
+    },
+    {
+      "why": "masse des options effondr\u00e9e",
+      "letter_mass": 4.882242137682624e-06
+    },
+    {
+      "why": "masse des options effondr\u00e9e",
+      "letter_mass": 2.834531187545508e-06
+    },
+    {
+      "why": "masse des options effondr\u00e9e",
+      "letter_mass": 3.681108410091838e-06
+    },
+    {
+      "why": "masse des options effondr\u00e9e",
+      "letter_mass": 3.759745140996529e-06
+    }
+  ]
+}

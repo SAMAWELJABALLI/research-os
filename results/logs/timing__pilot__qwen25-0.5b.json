@@ -1,0 +1,15 @@
+{
+  "model_short": "qwen25-0.5b",
+  "task": "pilot",
+  "n_rows": 115,
+  "backend": "mlx",
+  "dtype": "float32",
+  "seconds": 21.3,
+  "seconds_per_item": 0.186,
+  "peak_memory_gb": 3.32,
+  "peak_memory_source": "mlx.get_peak_memory",
+  "memory_budget_gb": 12.0,
+  "memory_margin_gb": 8.68,
+  "batch_size": 8,
+  "threads": 4
+}
