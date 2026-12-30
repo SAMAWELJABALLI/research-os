@@ -26,6 +26,7 @@ sys.path.insert(0, ROOT)
 from src.metrics.loader import LANGS, LANG_NAME, available_models, load_main  # noqa: E402
 
 PI_RANGE = (0.10, 0.40)
+CHANCE = 0.25  # quatre options ; seuil d'admission du troisième modèle (§12, 2026-12-30)
 
 
 def pairwise_discordance(data: dict) -> tuple[np.ndarray, list[tuple[str, str]]]:
@@ -68,6 +69,11 @@ def main() -> None:
         print(f"  pi = {est:.3f}  IC95 [{lo:.3f} ; {hi:.3f}]  "
               f"{'dans' if inside else 'HORS'} la plage {PI_RANGE}")
 
+        correct = np.stack([data[l]["correct"] for l in LANGS], axis=1).astype(float)
+        acc, alo, ahi = cluster_bootstrap(correct, data["link"])
+        print(f"  précision = {acc:.3f}  IC95 [{alo:.3f} ; {ahi:.3f}]  "
+              f"{'au-dessus du hasard' if alo > CHANCE else 'NON DISTINGUABLE DU HASARD (0,25)'}")
+
         timing_path = os.path.join(ROOT, "results", "logs", f"timing__pilot__{model}.json")
         if os.path.exists(timing_path):
             t = json.load(open(timing_path))
@@ -80,6 +86,8 @@ def main() -> None:
         rows.append({"model": model, "n_items": data["n_items"], "pi": round(est, 4),
                      "ci_low": round(lo, 4), "ci_high": round(hi, 4),
                      "inside_range": inside,
+                     "accuracy": round(acc, 4), "acc_ci_low": round(alo, 4),
+                     "acc_ci_high": round(ahi, 4), "above_chance": alo > CHANCE,
                      "seconds_per_item": (json.load(open(timing_path))["seconds_per_item"]
                                           if os.path.exists(timing_path) else "")})
 

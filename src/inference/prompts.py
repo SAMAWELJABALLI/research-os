@@ -34,10 +34,28 @@ def build_messages(passage: str, question: str, options: list[str]) -> list[dict
     ]
 
 
+# Le gabarit de Llama 3.2 écrit la date du jour dans le prompt : sans valeur fixe, deux
+# runs à deux dates ne poseraient pas la même question. C'est la date par défaut du
+# gabarit. Les gabarits de Qwen et d'EuroLLM ignorent ce paramètre.
+TEMPLATE_DATE = "26 Jul 2024"
+
+
+def render(tokenizer, messages: list[dict]) -> str:
+    """Chat template to text, ready for `encode`: fixed date, no doubled BOS.
+
+    Llama's template writes the start token, and `encode` adds it again.
+    """
+    text = tokenizer.apply_chat_template(messages, tokenize=False,
+                                         add_generation_prompt=True,
+                                         date_string=TEMPLATE_DATE)
+    bos = getattr(tokenizer, "bos_token", None)
+    if bos and text.startswith(bos) and tokenizer.encode("")[:1] == [tokenizer.bos_token_id]:
+        text = text[len(bos):]
+    return text
+
+
 def build_prompt(tokenizer, passage: str, question: str, options: list[str]) -> str:
-    return tokenizer.apply_chat_template(
-        build_messages(passage, question, options), tokenize=False,
-        add_generation_prompt=True)
+    return render(tokenizer, build_messages(passage, question, options))
 
 
 VERBALIZED_INSTRUCTION = (

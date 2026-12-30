@@ -29,7 +29,7 @@ from src.inference.batching import make_batches  # noqa: E402
 from src.inference.letters import letter_token_ids  # noqa: E402
 from src.metrics.loader import secondary_subset, selection_sets  # noqa: E402
 from src.inference.prompts import (ABSTAIN_OPTION, build_prompt,  # noqa: E402
-                                   build_verbalized_messages)
+                                   build_verbalized_messages, render)
 
 LANGS = ["eng_Latn", "fra_Latn", "arb_Arab", "spa_Latn", "hin_Deva"]
 
@@ -182,8 +182,7 @@ def prepare(task, records, tokenizer):
         r["_n_opts"] = n_opts
         if task == "verbalized":
             msgs = build_verbalized_messages(r["passage"], r["question"], options)
-            r["prompt"] = tokenizer.apply_chat_template(
-                msgs, tokenize=False, add_generation_prompt=True)
+            r["prompt"] = render(tokenizer, msgs)
         else:
             r["prompt"] = build_prompt(tokenizer, r["passage"], r["question"], options)
     return records

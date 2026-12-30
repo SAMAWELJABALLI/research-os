@@ -36,7 +36,8 @@ pilot() {
 
 for pair in "Qwen/Qwen2.5-0.5B-Instruct:qwen25-0.5b" \
             "Qwen/Qwen2.5-1.5B-Instruct:qwen25-1.5b" \
-            "utter-project/EuroLLM-1.7B-Instruct:eurollm-1.7b"; do
+            "utter-project/EuroLLM-1.7B-Instruct:eurollm-1.7b" \
+            "meta-llama/Llama-3.2-1B-Instruct:llama32-1b"; do
     short=${pair##*:}
     echo; echo "=== ${short} ==="
     pilot "${pair%%:*}" "$short" || { failed="$failed $short"; echo "!!! ${short} : ÉCHEC"; }

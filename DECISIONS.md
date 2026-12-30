@@ -269,3 +269,14 @@ tout run de ce modèle sur les 171 items : l'article devra le dire et rapporter 
 
 `src/inference/run.py` refuse désormais tout prompt de plus de 2 048 jetons, les deux moteurs ne
 le tronquant pas du même côté, et accepte une durée maximale (§9).
+
+## 2026-12-30 — Llama 3.2 1B essayé à la place d'EuroLLM
+
+**Décision du porteur de projet**, qui clôt la question laissée en attente ci-dessus. Les
+conditions d'admission sont écrites au §12 avant tout run du modèle. Il n'est admis que si son
+pilote les remplit toutes. Choisi parce qu'il n'est pas de la famille Qwen, tient en fp32 sous
+12 Go et prend officiellement en charge l'anglais, le français, l'espagnol et l'hindi.
+
+Code : date fixe dans le gabarit, jeton de début jamais doublé (`src/inference/prompts.py`,
+`render`), précision du pilote et son intervalle affichés par E0. Les prompts de Qwen ne
+changent pas.

@@ -1,4 +1,4 @@
-model,n_items,pi,ci_low,ci_high,inside_range,seconds_per_item
-eurollm-1.7b,23,0.287,0.2,0.3739,True,0.622
-qwen25-0.5b,23,0.287,0.1739,0.4,True,0.186
-qwen25-1.5b,23,0.3565,0.2522,0.4522,True,0.551
+model,n_items,pi,ci_low,ci_high,inside_range,accuracy,acc_ci_low,acc_ci_high,above_chance,seconds_per_item
+eurollm-1.7b,23,0.287,0.2,0.3739,True,0.1913,0.1217,0.2783,False,0.622
+qwen25-0.5b,23,0.287,0.1739,0.4,True,0.4087,0.2609,0.5565,True,0.186
+qwen25-1.5b,23,0.3565,0.2522,0.4522,True,0.6522,0.5304,0.7652,True,0.551

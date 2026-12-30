@@ -4,8 +4,8 @@ Dernière mise à jour : 2026-12-30 (après le pilote).
 
 ## Phase
 
-**Pilote exécuté et vérifié pour trois modèles. EuroLLM répond au niveau du hasard :
-décision en attente. Aucun test d'hypothèse n'a été lancé.**
+**Pilote exécuté et vérifié pour trois modèles. EuroLLM répond au niveau du hasard : Llama 3.2 1B
+est essayé à sa place, pilote à faire. Aucun test d'hypothèse n'a été lancé.**
 
 ## État vérifié
 
@@ -23,7 +23,7 @@ décision en attente. Aucun test d'hypothèse n'a été lancé.**
 ## Prochaines actions
 
 1. Porteur de projet : accord pour l'inférence Qwen manquante (`scripts/run_main_mac.sh qwen`).
-2. Porteur de projet : choix du troisième modèle.
+2. Porteur de projet : accès à Llama 3.2 1B, puis pilote (`scripts/run_pilot.sh`). Conditions d'admission au §12.
 3. Validation humaine de la condition B, avant toute analyse de E4.
 
 L'état antérieur (2026-12-13) est dans l'historique git.
